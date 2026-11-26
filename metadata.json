@@ -1,0 +1,6 @@
+{
+  "name": "PaySaathi",
+  "description": "Senior-friendly UPI fraud protection, multilingual AI message explainer, Scam Gym practice, and voice companion in English, Hindi, and Kannada.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

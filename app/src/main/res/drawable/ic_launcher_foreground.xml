@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bold Warm Cream Protective Shield centered in 66dp safe zone -->
+    <path
+        android:fillColor="#FFF4EBDD"
+        android:pathData="M54,24 L30,33.5 V51.5 C30,67.5 40.3,81.7 54,86 C67.7,81.7 78,67.5 78,51.5 V33.5 L54,24 Z" />
+    <!-- Inner Soft Sage Shield Highlight -->
+    <path
+        android:fillColor="#FFDCECE0"
+        android:pathData="M54,29.5 L35.5,36.8 V51.2 C35.5,64.2 43.4,75.8 54,79.8 C64.6,75.8 72.5,64.2 72.5,51.2 V36.8 L54,29.5 Z" />
+    <!-- Warm Gold Companion Heart-Check Emblem -->
+    <path
+        android:fillColor="#FFE8A65A"
+        android:pathData="M54,39 C47.9,39 43,43.9 43,50 C43,56.1 47.9,61 54,61 C60.1,61 65,56.1 65,50 C65,43.9 60.1,39 54,39 Z" />
+    <!-- Crisp Forest Green Checkmark inside emblem -->
+    <path
+        android:fillColor="#FF28634E"
+        android:pathData="M51.6,55.6 L46.8,50.8 L49.1,48.5 L51.6,51.0 L58.8,43.8 L61.1,46.1 L51.6,55.6 Z" />
+    <!-- Warm Gold Rupee-inspired companion bar underneath -->
+    <path
+        android:fillColor="#FF28634E"
+        android:pathData="M45,66.5 H63 V70 H45 Z" />
+</vector>
