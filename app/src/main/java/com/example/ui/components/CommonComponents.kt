@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -72,7 +73,10 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.PaySaathiStrings
 import com.example.domain.model.RiskLevel
 import com.example.domain.model.SaathiChatMessage
+import com.example.ui.theme.DeepDuskBlue
 import com.example.ui.theme.ForestGreen
+import com.example.ui.theme.OnPrimaryWhite
+import com.example.ui.theme.PearlWhite
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RiskAmberAccent
 import com.example.ui.theme.RiskAmberContainer
@@ -83,7 +87,10 @@ import com.example.ui.theme.RiskGreenOnContainer
 import com.example.ui.theme.RiskRedAccent
 import com.example.ui.theme.RiskRedContainer
 import com.example.ui.theme.RiskRedOnContainer
+import com.example.ui.theme.Sand
+import com.example.ui.theme.SoftDuskShadow
 import com.example.ui.theme.SoftSage
+import com.example.ui.theme.Taupe
 import com.example.ui.theme.WarmCream
 import com.example.ui.theme.WarmGold
 import com.example.ui.theme.WarmGoldSurface
@@ -107,6 +114,7 @@ fun LanguagePillRow(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("lang_chip_${lang.code}"),
+                shape = CircleShape,
                 label = {
                     Text(
                         text = lang.nativeName,
@@ -123,7 +131,7 @@ fun LanguagePillRow(
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = isSelected,
-                    borderColor = ForestGreen.copy(alpha = 0.35f),
+                    borderColor = Color(0x40FFFFFF),
                     selectedBorderColor = ForestGreen
                 )
             )
@@ -145,8 +153,8 @@ fun ReadAloudButton(
         modifier = modifier
             .heightIn(min = 48.dp)
             .testTag("read_aloud_button"),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.5.dp, ForestGreen),
+        shape = CircleShape,
+        border = BorderStroke(1.2.dp, ForestGreen),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = SoftSage.copy(alpha = 0.55f),
             contentColor = ForestGreen
@@ -187,10 +195,11 @@ fun RiskVerdictCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(12.dp, RoundedCornerShape(28.dp))
             .testTag("risk_verdict_card_${riskLevel.name.lowercase()}"),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = bg),
-        border = BorderStroke(2.dp, border)
+        border = BorderStroke(1.5.dp, border)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -255,7 +264,7 @@ fun RiskVerdictCard(
 
             if (!extraNotice.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = PureWhite.copy(alpha = 0.85f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -295,8 +304,9 @@ fun FriendlyErrorCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(8.dp, RoundedCornerShape(24.dp))
             .testTag("friendly_error_card"),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = RiskRedContainer),
         border = BorderStroke(1.5.dp, RiskRedAccent)
     ) {
@@ -323,6 +333,7 @@ fun FriendlyErrorCard(
             if (onRetry != null) {
                 OutlinedButton(
                     onClick = onRetry,
+                    shape = CircleShape,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Try Again")
@@ -341,8 +352,9 @@ fun FriendlyEmptyCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(6.dp, RoundedCornerShape(24.dp))
             .testTag("friendly_empty_card"),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = PureWhite),
         border = BorderStroke(1.dp, SoftSage)
     ) {
@@ -377,19 +389,21 @@ fun FloatingSaathiButton(
     ExtendedFloatingActionButton(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 54.dp)
+            .shadow(10.dp, CircleShape, ambientColor = SoftDuskShadow, spotColor = SoftDuskShadow)
             .testTag("floating_saathi_button"),
-        shape = RoundedCornerShape(28.dp),
-        containerColor = ForestGreen,
-        contentColor = PureWhite,
+        shape = CircleShape,
+        containerColor = DeepDuskBlue,
+        contentColor = OnPrimaryWhite,
         icon = {
-            SaathiAvatarIllustration(size = 34.dp, description = strings.askSaathi)
+            SaathiAvatarIllustration(size = 32.dp, description = strings.askSaathi)
         },
         text = {
             Text(
                 text = strings.askSaathi,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = OnPrimaryWhite
             )
         }
     )
@@ -454,8 +468,8 @@ fun SaathiAssistantSheet(
             onDismiss()
         },
         sheetState = sheetState,
-        containerColor = WarmCream,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        containerColor = PearlWhite,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ) {
         Column(
             modifier = Modifier
@@ -498,7 +512,7 @@ fun SaathiAssistantSheet(
 
             // Safety pledge banner
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = WarmGoldSurface,
                 border = BorderStroke(1.dp, WarmGold)
             ) {
@@ -515,8 +529,8 @@ fun SaathiAssistantSheet(
                     items(starterPrompts) { prompt ->
                         OutlinedButton(
                             onClick = { onSendQuestion(prompt) },
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, ForestGreen.copy(alpha = 0.4f)),
+                            shape = CircleShape,
+                            border = BorderStroke(1.2.dp, ForestGreen.copy(alpha = 0.4f)),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = PureWhite,
                                 contentColor = ForestGreen
@@ -542,7 +556,7 @@ fun SaathiAssistantSheet(
                         horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = if (msg.fromUser) ForestGreen else PureWhite,
                             border = if (msg.fromUser) null else BorderStroke(1.dp, SoftSage),
                             modifier = Modifier.fillMaxWidth(0.88f)
@@ -615,9 +629,9 @@ fun SaathiAssistantSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(56.dp)
                     .testTag("saathi_voice_mic_button"),
-                shape = RoundedCornerShape(18.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isListening) RiskRedAccent else WarmGold,
                     contentColor = if (isListening) PureWhite else Color(0xFF182620)
@@ -648,7 +662,7 @@ fun SaathiAssistantSheet(
                     modifier = Modifier
                         .weight(1f)
                         .testTag("saathi_question_input"),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = CircleShape,
                     maxLines = 3
                 )
                 Button(

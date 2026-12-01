@@ -22,7 +22,7 @@ if not db_url:
     raise RuntimeError(
         "PAYSAATHI_DATABASE_URL is not set. Configure backend/.env before running Alembic migrations."
     )
-config.set_main_option("sqlalchemy.url", db_url)
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

@@ -154,8 +154,8 @@ object LocalizedStrings {
 
     private val english = PaySaathiStrings(
         appName = "PaySaathi",
-        tagline = "Your Friendly Companion for Safe Digital Payments",
-        safetyPledge = "PaySaathi only checks payment safety. It NEVER transfers money or asks for your UPI PIN or bank OTP.",
+        tagline = "Your Safe Digital Payment Companion",
+        safetyPledge = "PaySaathi checks payment safety. It NEVER transfers money or asks for your UPI PIN.",
         phoneAuthTitle = "Sign in with Phone Number",
         phoneAuthSubtitle = "Enter your mobile number from any country. We will send a real 6-digit verification code by SMS.",
         selectCountryLabel = "Country & Code",
@@ -296,8 +296,8 @@ object LocalizedStrings {
 
     private val hindi = PaySaathiStrings(
         appName = "PaySaathi",
-        tagline = "सुरक्षित डिजिटल भुगतान के लिए आपका मित्रवत साथी",
-        safetyPledge = "PaySaathi केवल भुगतान की सुरक्षा जाँचता है। यह कभी पैसे ट्रांसफर नहीं करता और कभी आपका UPI PIN या बैंक OTP नहीं माँगता।",
+        tagline = "सुरक्षित डिजिटल भुगतान का विश्वसनीय साथी",
+        safetyPledge = "PaySaathi केवल सुरक्षा जाँचता है। यह कभी पैसे नहीं भेजता और कभी UPI PIN नहीं माँगता।",
         phoneAuthTitle = "फ़ोन नंबर से साइन इन करें",
         phoneAuthSubtitle = "किसी भी देश का मोबाइल नंबर लिखें। हम SMS द्वारा 6 अंकों का असली सत्यापन कोड भेजेंगे।",
         selectCountryLabel = "देश और कोड",
@@ -438,8 +438,8 @@ object LocalizedStrings {
 
     private val kannada = PaySaathiStrings(
         appName = "PaySaathi",
-        tagline = "ಸುರಕ್ಷಿತ ಡಿಜಿಟಲ್ ಪಾವತಿಗಾಗಿ ನಿಮ್ಮ ಸ್ನೇಹಪರ ಸಂಗಾತಿ",
-        safetyPledge = "PaySaathi ಕೇವಲ ಪಾವತಿ ಸುರಕ್ಷತೆಯನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಇದು ಎಂದಿಗೂ ಹಣ ಕಳುಹಿಸುವುದಿಲ್ಲ ಮತ್ತು ನಿಮ್ಮ UPI PIN ಅಥವಾ ಬ್ಯಾಂಕ್ OTP ಕೇಳುವುದಿಲ್ಲ.",
+        tagline = "ಸುರಕ್ಷಿತ ಡಿಜಿಟಲ್ ಪಾವತಿಯ ವಿಶ್ವಾಸಾರ್ಹ ಸಂಗಾತಿ",
+        safetyPledge = "PaySaathi ಕೇವಲ ಸುರಕ್ಷತೆ ಪರೀಕ್ಷಿಸುತ್ತದೆ. ಇದು ಎಂದಿಗೂ ಹಣ ಕಳುಹಿಸುವುದಿಲ್ಲ ಮತ್ತು UPI PIN ಕೇಳುವುದಿಲ್ಲ.",
         phoneAuthTitle = "ಫೋನ್ ಸಂಖ್ಯೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ",
         phoneAuthSubtitle = "ಯಾವುದೇ ದೇಶದ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. ನಾವು SMS ಮೂಲಕ ನಿಜವಾದ 6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ.",
         selectCountryLabel = "ದೇಶ ಮತ್ತು ಕೋಡ್",

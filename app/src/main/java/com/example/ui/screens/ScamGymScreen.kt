@@ -15,22 +15,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,20 +40,26 @@ import com.example.core.i18n.PaySaathiStrings
 import com.example.domain.model.DataUiState
 import com.example.domain.model.ScamGymProgressRecord
 import com.example.domain.scamgym.ScamGymCatalog
+import com.example.domain.scamgym.ScamGymChoice
 import com.example.domain.scamgym.ScamGymScenario
+import com.example.ui.components.AppBackground
 import com.example.ui.components.FriendlyErrorCard
+import com.example.ui.components.GlassSurface
 import com.example.ui.components.ReadAloudButton
 import com.example.ui.components.ScamGymBannerIllustration
-import com.example.ui.theme.ForestGreen
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RiskAmberContainer
-import com.example.ui.theme.RiskAmberOnContainer
+import com.example.ui.theme.DeepDuskBlue
+import com.example.ui.theme.GlassBorderColor
+import com.example.ui.theme.OnPrimaryWhite
+import com.example.ui.theme.PeachTint
 import com.example.ui.theme.RiskGreenContainer
 import com.example.ui.theme.RiskGreenOnContainer
 import com.example.ui.theme.RiskRedContainer
 import com.example.ui.theme.RiskRedOnContainer
-import com.example.ui.theme.SoftSage
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.SkyTint
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.WarningAmberContainer
 
 @Composable
 fun ScamGymScreen(
@@ -76,93 +79,100 @@ fun ScamGymScreen(
     }
     val completedSafeCount = scenarios.count { s -> savedMap[s.id]?.correct == true }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 620.dp)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Mandatory Synthetic Practice Label Banner
-            item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = RiskAmberContainer,
-                    border = BorderStroke(1.5.dp, WarmGold),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("scam_gym_synthetic_banner")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(Icons.Default.School, contentDescription = null, tint = RiskAmberOnContainer)
-                        Text(
-                            text = strings.scamGymPracticeBanner,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = RiskAmberOnContainer,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            // Friendly Trophy Banner
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(126.dp)
-                ) {
-                    ScamGymBannerIllustration(modifier = Modifier.fillMaxSize())
-                    Column(
+    AppBackground {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                // Synthetic Practice Label Banner
+                item {
+                    Surface(
+                        shape = CircleShape,
+                        color = WarningAmberContainer,
+                        border = BorderStroke(1.2.dp, WarningAmber),
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(horizontal = 20.dp, vertical = 14.dp)
-                            .fillMaxWidth(0.72f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .fillMaxWidth()
+                            .testTag("scam_gym_synthetic_banner")
                     ) {
-                        Text(
-                            text = strings.scamGymTitle,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = PureWhite,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Safe Drills Mastered: $completedSafeCount / ${scenarios.size}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = WarmGold,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Default.School, contentDescription = null, tint = WarningAmber)
+                            Text(
+                                text = strings.scamGymPracticeBanner,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = WarningAmber,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
-            }
 
-            if (progressState is DataUiState.Error) {
-                item { FriendlyErrorCard(message = progressState.message) }
-            }
+                // Trophy Banner (3D Canvas Header)
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(140.dp)
+                        ) {
+                            ScamGymBannerIllustration(modifier = Modifier.fillMaxSize())
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .padding(horizontal = 22.dp, vertical = 16.dp)
+                                    .fillMaxWidth(0.72f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = strings.scamGymTitle,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Safe Drills Mastered: $completedSafeCount / ${scenarios.size}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = DeepDuskBlue,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
 
-            items(scenarios, key = { it.id }) { scenario ->
-                val chosenId = localSelection[scenario.id] ?: savedMap[scenario.id]?.selectedChoice
-                ScamGymScenarioCard(
-                    scenario = scenario,
-                    language = language,
-                    strings = strings,
-                    selectedChoiceId = chosenId,
-                    isSpeaking = isSpeaking,
-                    onChoose = { choiceId, safeChoice ->
-                        localSelection[scenario.id] = choiceId
-                        onSelectAnswer(scenario.id, choiceId, safeChoice)
-                    },
-                    onSpeak = onSpeak,
-                    onStopSpeak = onStopSpeak
-                )
-            }
+                if (progressState is DataUiState.Error) {
+                    item { FriendlyErrorCard(message = progressState.message) }
+                }
 
-            item { Spacer(Modifier.height(16.dp)) }
+                items(scenarios, key = { it.id }) { scenario ->
+                    val chosenId = localSelection[scenario.id] ?: savedMap[scenario.id]?.selectedChoice
+                    ScamGymScenarioCard(
+                        scenario = scenario,
+                        language = language,
+                        strings = strings,
+                        selectedChoiceId = chosenId,
+                        isSpeaking = isSpeaking,
+                        onChoose = { choice ->
+                            localSelection[scenario.id] = choice.id
+                            onSelectAnswer(scenario.id, choice.id, choice.safeChoice)
+                        },
+                        onSpeak = onSpeak,
+                        onStopSpeak = onStopSpeak
+                    )
+                }
+
+                item { Spacer(Modifier.height(16.dp)) }
+            }
         }
     }
 }
@@ -174,163 +184,120 @@ private fun ScamGymScenarioCard(
     strings: PaySaathiStrings,
     selectedChoiceId: String?,
     isSpeaking: Boolean,
-    onChoose: (String, Boolean) -> Unit,
+    onChoose: (ScamGymChoice) -> Unit,
     onSpeak: (String) -> Unit,
     onStopSpeak: () -> Unit
 ) {
-    val selectedChoice = scenario.choices.firstOrNull { it.id == selectedChoiceId }
-    Card(
+    val title = scenario.title(language)
+    val body = scenario.prompt(language)
+    val explanation = scenario.coaching(language)
+
+    GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("scam_gym_card_${scenario.id}"),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
-        border = BorderStroke(
-            width = 1.5.dp,
-            color = when {
-                selectedChoice?.safeChoice == true -> ForestGreen
-                selectedChoice != null -> MaterialTheme.colorScheme.error
-                else -> SoftSage
-            }
-        )
+            .testTag("scam_gym_scenario_${scenario.id}"),
+        shape = RoundedCornerShape(28.dp)
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = SoftSage
-                ) {
-                    Text(
-                        text = scenario.channel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ForestGreen,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                if (selectedChoice?.safeChoice == true) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Completed safely",
-                        tint = ForestGreen
-                    )
-                }
-            }
-
             Text(
-                text = scenario.title(language),
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = ForestGreen,
+                color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = scenario.prompt(language),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(14.dp)
-                )
-            }
-
-            ReadAloudButton(
-                textToSpeak = "${scenario.title(language)}. ${scenario.prompt(language)}",
-                isSpeaking = isSpeaking,
-                strings = strings,
-                onSpeak = onSpeak,
-                onStop = onStopSpeak
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextSecondary
             )
 
-            // Interactive Decision Buttons
-            scenario.choices.forEach { choice ->
-                val isSelected = choice.id == selectedChoiceId
-                if (isSelected) {
-                    Button(
-                        onClick = { onChoose(choice.id, choice.safeChoice) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .testTag("gym_choice_${scenario.id}_${choice.id}"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (choice.safeChoice) ForestGreen else MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Text(
-                            text = choice.label(language),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                scenario.choices.forEach { choice ->
+                    val choiceText = choice.label(language)
+                    val isChosen = selectedChoiceId == choice.id
+
+                    val (containerColor, contentColor, borderColor) = when {
+                        !isChosen -> Triple(SkyTint, TextPrimary, GlassBorderColor)
+                        choice.safeChoice -> Triple(RiskGreenContainer, RiskGreenOnContainer, RiskGreenOnContainer)
+                        else -> Triple(RiskRedContainer, RiskRedOnContainer, MaterialTheme.colorScheme.error)
                     }
-                } else {
+
                     OutlinedButton(
-                        onClick = { onChoose(choice.id, choice.safeChoice) },
+                        onClick = { onChoose(choice) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .testTag("gym_choice_${scenario.id}_${choice.id}"),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.5.dp, ForestGreen.copy(alpha = 0.45f))
+                            .heightIn(min = 56.dp)
+                            .testTag("scam_gym_choice_${scenario.id}_${choice.id}"),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = containerColor,
+                            contentColor = contentColor
+                        ),
+                        border = BorderStroke(1.5.dp, borderColor)
                     ) {
                         Text(
-                            text = choice.label(language),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            text = choiceText,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium
                         )
                     }
                 }
             }
 
-            // Coaching Feedback once answered
-            if (selectedChoice != null) {
-                val bg = if (selectedChoice.safeChoice) RiskGreenContainer else RiskRedContainer
-                val fg = if (selectedChoice.safeChoice) RiskGreenOnContainer else RiskRedOnContainer
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = bg,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+            if (!selectedChoiceId.isNullOrBlank()) {
+                val selectedChoice = scenario.choices.firstOrNull { it.id == selectedChoiceId }
+                if (selectedChoice != null) {
+                    val (bg, fg, border) = if (selectedChoice.safeChoice) {
+                        Triple(RiskGreenContainer, RiskGreenOnContainer, RiskGreenOnContainer)
+                    } else {
+                        Triple(RiskRedContainer, RiskRedOnContainer, MaterialTheme.colorScheme.error)
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = bg,
+                        border = BorderStroke(1.5.dp, border),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = fg)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (selectedChoice.safeChoice) Icons.Default.CheckCircle else Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = fg
+                                )
+                                Text(
+                                    text = if (selectedChoice.safeChoice) "Safe Choice!" else "Scam Risk Warning!",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = fg,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                             Text(
-                                text = if (selectedChoice.safeChoice) "Great Safety Instinct!" else "Watch Out — That's a Trap!",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = fg,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Text(
-                            text = scenario.coaching(language),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = fg
-                        )
-                        scenario.cluesEn.forEach { clue ->
-                            Text(
-                                text = "• $clue",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = explanation,
+                                style = MaterialTheme.typography.bodyLarge,
                                 color = fg
                             )
                         }
                     }
+
+                    ReadAloudButton(
+                        textToSpeak = "$title. $explanation",
+                        isSpeaking = isSpeaking,
+                        strings = strings,
+                        onSpeak = onSpeak,
+                        onStop = onStopSpeak
+                    )
                 }
             }
         }

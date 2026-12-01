@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dangerous
@@ -26,8 +27,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,20 +47,22 @@ import androidx.compose.ui.unit.dp
 import com.example.core.i18n.PaySaathiStrings
 import com.example.domain.model.DataUiState
 import com.example.domain.model.FraudPatternCount
-import com.example.domain.model.ScamCategories
 import com.example.domain.model.ScamReputationRecord
+import com.example.ui.components.AppBackground
 import com.example.ui.components.FriendlyEmptyCard
 import com.example.ui.components.FriendlyErrorCard
-import com.example.ui.theme.ForestGreen
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RiskAmberAccent
-import com.example.ui.theme.RiskAmberContainer
-import com.example.ui.theme.RiskAmberOnContainer
-import com.example.ui.theme.RiskRedAccent
+import com.example.ui.components.GlassSurface
+import com.example.ui.components.ReputationPatterns3D
+import com.example.ui.theme.DeepDuskBlue
+import com.example.ui.theme.GlassBorderColor
+import com.example.ui.theme.OnPrimaryWhite
 import com.example.ui.theme.RiskRedContainer
 import com.example.ui.theme.RiskRedOnContainer
-import com.example.ui.theme.SoftSage
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.SkyTint
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.WarningAmberContainer
 import com.example.viewmodel.ReputationLookupState
 
 @Composable
@@ -77,326 +78,286 @@ fun ReputationPatternsScreen(
         (fraudPatterns.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
     }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 620.dp)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    AppBackground {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Text(
+                                text = strings.reputationTitle,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = strings.reputationSubtitle,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextSecondary
+                            )
+                            ReputationPatterns3D(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(130.dp),
+                                description = "3D Threat Radar and Community Reports"
+                            )
+                        }
+                    }
+                }
+
+                // Live Reputation Search Card
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                placeholder = { Text(strings.lookupHint, style = MaterialTheme.typography.bodyLarge) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("reputation_search_input"),
+                                shape = CircleShape
+                            )
+                            Button(
+                                onClick = { onSearch(query) },
+                                enabled = query.isNotBlank() && lookupState !is ReputationLookupState.Loading,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 58.dp)
+                                    .testTag("reputation_search_button"),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = DeepDuskBlue)
+                            ) {
+                                Icon(Icons.Default.Search, contentDescription = null, tint = OnPrimaryWhite, modifier = Modifier.size(28.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(strings.searchReputation, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, color = OnPrimaryWhite)
+                            }
+                        }
+                    }
+                }
+
+                // Lookup Result
+                when (lookupState) {
+                    is ReputationLookupState.Loading -> {
+                        item {
+                            Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = DeepDuskBlue)
+                            }
+                        }
+                    }
+                    is ReputationLookupState.Error -> {
+                        item { FriendlyErrorCard(message = lookupState.message) }
+                    }
+                    is ReputationLookupState.NotReported -> {
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(24.dp),
+                                color = WarningAmberContainer,
+                                border = BorderStroke(1.5.dp, WarningAmber),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.WarningAmber, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(32.dp))
+                                    Column {
+                                        Text(
+                                            text = "Unreported Payee",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = WarningAmber,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = strings.unreportedPayeeNotice,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = WarningAmber
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    is ReputationLookupState.Found -> {
+                        val record = lookupState.record
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(24.dp),
+                                color = RiskRedContainer,
+                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.Dangerous, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(32.dp))
+                                    Column {
+                                        Text(
+                                            text = "${record.reportCount} Community Report(s)",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = RiskRedOnContainer,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Category: ${record.primaryCategory}",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = RiskRedOnContainer
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+
+                // Top Community Reports List
+                item {
                     Text(
-                        text = strings.reputationTitle,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = ForestGreen,
+                        text = strings.homeReputationShortcut,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
+                }
+
+                when (communityState) {
+                    is DataUiState.Loading -> item { CircularProgressIndicator(modifier = Modifier.size(28.dp)) }
+                    is DataUiState.Error -> item { FriendlyErrorCard(message = communityState.message) }
+                    is DataUiState.Success -> {
+                        val list = communityState.data
+                        if (list.isEmpty()) {
+                            item {
+                                FriendlyEmptyCard(
+                                    title = strings.homeNoActivityYet,
+                                    body = strings.reputationSubtitle
+                                )
+                            }
+                        } else {
+                            items(list, key = { it.identifierDisplay }) { rep ->
+                                GlassSurface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(20.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(18.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = rep.identifierDisplay,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TextPrimary
+                                            )
+                                            Text(
+                                                text = rep.primaryCategory,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = TextSecondary
+                                            )
+                                        }
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = RiskRedContainer
+                                        ) {
+                                            Text(
+                                                text = "${rep.reportCount} reports",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = RiskRedOnContainer,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Real-Time Fraud Pattern Radar Graphs
+                item {
                     Text(
-                        text = strings.reputationSubtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = strings.homeReputationShortcutDesc,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-            }
 
-            // Live Reputation Search Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.5.dp, SoftSage)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            placeholder = { Text(strings.lookupHint) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("reputation_search_input"),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        Button(
-                            onClick = { onSearch(query) },
-                            enabled = query.isNotBlank() && lookupState !is ReputationLookupState.Loading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 54.dp)
-                                .testTag("reputation_search_button"),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
-                        ) {
-                            Icon(Icons.Default.Search, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(strings.searchReputation, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-
-            // Lookup Result (Never labels unreported payee as safe!)
-            when (lookupState) {
-                is ReputationLookupState.Loading -> {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = ForestGreen)
-                        }
-                    }
-                }
-                is ReputationLookupState.Error -> {
-                    item { FriendlyErrorCard(message = lookupState.message) }
-                }
-                is ReputationLookupState.NotReported -> {
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("reputation_not_reported_card"),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = RiskAmberContainer),
-                            border = BorderStroke(2.dp, RiskAmberAccent)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.WarningAmber,
-                                        contentDescription = null,
-                                        tint = RiskAmberOnContainer
-                                    )
-                                    Text(
-                                        text = strings.notReportedTitle,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = RiskAmberOnContainer,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                Text(
-                                    text = "Searched: ${lookupState.searchedQuery}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = RiskAmberOnContainer
-                                )
-                                Text(
-                                    text = strings.notReportedBody,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = RiskAmberOnContainer
-                                )
-                            }
-                        }
-                    }
-                }
-                is ReputationLookupState.Found -> {
-                    val rec = lookupState.record
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("reputation_found_card"),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = RiskRedContainer),
-                            border = BorderStroke(2.dp, RiskRedAccent)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Dangerous,
-                                        contentDescription = null,
-                                        tint = RiskRedAccent,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                    Text(
-                                        text = strings.reportedWarningTitle,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = RiskRedOnContainer,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                Text(
-                                    text = "${rec.identifierDisplay} (${rec.identifierType})",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = RiskRedOnContainer,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Total Reports: ${rec.reportCount} • Pattern: ${ScamCategories.displayLabel(rec.primaryCategory)}",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = RiskRedOnContainer
-                                )
-                                Text(
-                                    text = "STOP: Do not transfer money or share any OTP/PIN with this identifier.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = RiskRedOnContainer,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-                }
-                ReputationLookupState.Idle -> Unit
-            }
-
-            // Live Fraud Pattern Detection Analytics (strictly from real records)
-            item {
-                Text(
-                    text = strings.fraudPatternsTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = ForestGreen,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            if (fraudPatterns.isEmpty()) {
-                item {
-                    FriendlyEmptyCard(
-                        title = strings.fraudPatternsTitle,
-                        body = strings.noPatternsEmpty
-                    )
-                }
-            } else {
-                item {
-                    Card(
+                items(fraudPatterns, key = { it.categoryCode }) { pattern ->
+                    val fraction = pattern.count.toFloat() / maxPatternCount.toFloat()
+                    GlassSurface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = PureWhite),
-                        border = BorderStroke(1.dp, SoftSage)
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            fraudPatterns.forEach { pattern ->
-                                val fraction = (pattern.count.toFloat() / maxPatternCount.toFloat()).coerceIn(0.12f, 1f)
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = pattern.label,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        Text(
-                                            text = "${pattern.count}",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = ForestGreen,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(10.dp)
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(SoftSage)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(fraction)
-                                                .fillMaxHeight()
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(ForestGreen)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Community Reported Identifiers Feed
-            item {
-                Text(
-                    text = "Community Reported Identifiers",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = ForestGreen,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            when (communityState) {
-                is DataUiState.Loading -> {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = ForestGreen)
-                        }
-                    }
-                }
-                is DataUiState.Error -> {
-                    item { FriendlyErrorCard(message = communityState.message) }
-                }
-                is DataUiState.Success -> {
-                    if (communityState.data.isEmpty()) {
-                        item {
-                            FriendlyEmptyCard(
-                                title = "Community Reputation Database Is Ready",
-                                body = "No community scam identifiers have been reported yet. Reports shared via After Kit appear here anonymously (with zero personal reporter info)."
-                            )
-                        }
-                    } else {
-                        items(communityState.data.take(25), key = { it.id }) { rec ->
-                            Card(
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = PureWhite),
-                                border = BorderStroke(1.dp, WarmGold)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = rec.identifierDisplay,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "${ScamCategories.displayLabel(rec.primaryCategory)} • ${rec.identifierType}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = RiskRedContainer
-                                    ) {
-                                        Text(
-                                            text = "${rec.reportCount} report(s)",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = RiskRedOnContainer,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = pattern.categoryCode,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DeepDuskBlue
+                                )
+                                Text(
+                                    text = "${pattern.count} signals",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(14.dp)
+                                    .clip(CircleShape)
+                                    .background(SkyTint)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(fraction.coerceIn(0.08f, 1.0f))
+                                        .clip(CircleShape)
+                                        .background(DeepDuskBlue)
+                                )
                             }
                         }
                     }
                 }
-            }
 
-            item { Spacer(Modifier.height(16.dp)) }
+                item { Spacer(Modifier.height(16.dp)) }
+            }
         }
     }
 }

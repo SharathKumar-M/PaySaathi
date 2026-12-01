@@ -2,39 +2,80 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Approved Friendly Companion Brand Palette
-val ForestGreen = Color(0xFF28634E)
-val DeepForestGreen = Color(0xFF1A4636)
-val WarmCream = Color(0xFFF4EBDD)
-val WarmCreamElevated = Color(0xFFFAF5EC)
-val SoftSage = Color(0xFFDCECE0)
-val SoftSageMuted = Color(0xFFC8DFCE)
-val WarmGold = Color(0xFFE8A65A)
-val WarmGoldDeep = Color(0xFF9C5E14)
-val WarmGoldSurface = Color(0xFFFDF3E3)
-val PureWhite = Color(0xFFFFFFFF)
+/**
+ * "DUSK GLASS" Theme Color Tokens - Senior Accessibility First
+ * NO BLACK (#000000 / Color.Black) ANYWHERE.
+ */
 
-// Accessible High-Contrast Text & Outline Tokens
-val InkDark = Color(0xFF182620)
-val InkMuted = Color(0xFF475B52)
-val SoftOutline = Color(0xFFC9C0B0)
+// Specified Primary Palette Tokens
+val DeepDuskBlue = Color(0xFF25496E)       // Primary (replaces black)
+val PrimaryPressed = Color(0xFF1D3A59)      // Primary pressed
+val OnPrimaryWhite = Color(0xFFFFFFFF)      // White text/icons
+val TextPrimary = Color(0xFF27415F)         // Strong contrast text on glass (WCAG AAA)
+val TextSecondary = Color(0xFF4A5F7A)       // Secondary contrast text
+val AccentGlow = Color(0xFFF4A98A)          // Peach accent glow (decor only)
 
-// Semantic Fraud Risk Tokens (Green / Amber / Red)
-val RiskGreenContainer = Color(0xFFDCECE0)
-val RiskGreenOnContainer = Color(0xFF194B38)
-val RiskGreenAccent = Color(0xFF28634E)
+// Soft Tints for Icon Circles & Selection Pills
+val SkyTint = Color(0xFFDCE8F4)             // Sky blue icon background
+val PeachTint = Color(0xFFFBE3D6)           // Peach icon background
 
-val RiskAmberContainer = Color(0xFFFDF3E3)
-val RiskAmberOnContainer = Color(0xFF7D490A)
-val RiskAmberAccent = Color(0xFFD98B2B)
+// Status Indicators (Clear, readable, with icon + label)
+val SuccessGreen = Color(0xFF2E7D4F)        // Success state
+val SuccessGreenContainer = Color(0xFFE5EFE7)
+val WarningAmber = Color(0xFFB26A00)        // Warning state
+val WarningAmberContainer = Color(0xFFF7F1E8)
+val DangerRed = Color(0xFFB3402F)           // Danger state
+val DangerRedContainer = Color(0xFFF8EBEA)
+val DangerRedOnContainer = Color(0xFF4F221E)
 
-val RiskRedContainer = Color(0xFFFCE8E6)
-val RiskRedOnContainer = Color(0xFF8C1D18)
-val RiskRedAccent = Color(0xFFC5221F)
+// Background Sky-to-Cream Gradient Colors
+val SkyBlueTop = Color(0xFF9DBEDD)
+val LavenderMid1 = Color(0xFFCDBFE0)
+val PeachMid2 = Color(0xFFF4CDB8)
+val CreamBottom = Color(0xFFFCEBDD)
 
-// Dark mode warm companion surfaces
-val DarkForestBackground = Color(0xFF121C18)
-val DarkForestSurface = Color(0xFF1A2822)
-val DarkSageContainer = Color(0xFF243B31)
-val DarkCreamText = Color(0xFFF4EBDD)
-val DarkSageText = Color(0xFFCFE2D5)
+// Glow Blob Decor Tints
+val GlowPeachBlob = Color(0xFFF6B9A0)
+val GlowWhiteBlob = Color(0xFFFFFFFF)
+
+// Soft Glass Panel & Border Tokens
+val GlassPanelFill = Color(0xDCFAF7F2)       // White alpha ~0.86 frosted fill
+val GlassPanelFallback = Color(0xEEFAF7F2)   // Fallback opaque pearl white
+val GlassBorderTop = Color(0x90FFFFFF)       // Brighter top border
+val GlassBorderColor = Color(0x60FFFFFF)      // Soft white border
+
+// Blue-Grey Soft Shadow Tint (NO BLACK SHADOWS)
+val SoftDuskShadow = Color(0x285C6F8F)
+
+// Backward Compatible Mappings
+val ForestGreen = DeepDuskBlue
+val DeepForestGreen = TextPrimary
+val WarmCream = CreamBottom
+val WarmCreamElevated = Color(0xFFFAF7F2)
+val SoftSage = SkyTint
+val SoftSageMuted = TextSecondary
+val WarmGold = AccentGlow
+val WarmGoldDeep = DeepDuskBlue
+val WarmGoldSurface = PeachTint
+val PureWhite = OnPrimaryWhite
+val InkDark = TextPrimary
+val InkMuted = TextSecondary
+val SoftOutline = SkyTint
+val PearlWhite = Color(0xFFFAF7F2)
+val Sand = SkyTint
+val Taupe = TextSecondary
+val CharcoalAction = DeepDuskBlue
+val SoftGreen = SuccessGreen
+val SoftRed = DangerRed
+
+val RiskGreenContainer = SuccessGreenContainer
+val RiskGreenOnContainer = SuccessGreen
+val RiskGreenAccent = SuccessGreen
+
+val RiskAmberContainer = WarningAmberContainer
+val RiskAmberOnContainer = WarningAmber
+val RiskAmberAccent = WarningAmber
+
+val RiskRedContainer = DangerRedContainer
+val RiskRedOnContainer = DangerRed
+val RiskRedAccent = DangerRed

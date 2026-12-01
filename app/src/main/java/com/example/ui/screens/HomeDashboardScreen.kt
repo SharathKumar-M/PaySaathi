@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,65 +10,86 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.MarkEmailUnread
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.PaySaathiStrings
 import com.example.domain.model.DataUiState
 import com.example.domain.model.IncidentReportRecord
 import com.example.domain.model.MessageAnalysisRecord
+import com.example.domain.model.PayGuardAssessment
 import com.example.domain.model.PaymentCheckRecord
+import com.example.domain.model.PressureFlag
 import com.example.domain.model.ScamGymProgressRecord
-import com.example.ui.components.LanguagePillRow
-import com.example.ui.components.ReadAloudButton
+import com.example.ui.components.BankPaymentSheet
+import com.example.ui.components.FinancialSecurity3DHero
+import com.example.ui.components.GlassSurface
+import com.example.ui.components.MobilePaymentSheet
 import com.example.ui.components.SaathiAvatarIllustration
-import com.example.ui.theme.DeepForestGreen
-import com.example.ui.theme.ForestGreen
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RiskRedAccent
+import com.example.ui.components.ScanQrPaymentSheet
+import com.example.ui.theme.DeepDuskBlue
+import com.example.ui.theme.GlassBorderColor
+import com.example.ui.theme.GlassPanelFill
+import com.example.ui.theme.PeachTint
+import com.example.ui.theme.RiskGreenContainer
+import com.example.ui.theme.RiskGreenOnContainer
 import com.example.ui.theme.RiskRedContainer
-import com.example.ui.theme.SoftSage
-import com.example.ui.theme.WarmGold
-import com.example.ui.theme.WarmGoldDeep
-import com.example.ui.theme.WarmGoldSurface
+import com.example.ui.theme.RiskRedOnContainer
+import com.example.ui.theme.SkyTint
+import com.example.ui.theme.SoftDuskShadow
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.WarningAmberContainer
+import com.example.viewmodel.OperationUiState
 
 @Composable
 fun HomeDashboardScreen(
     userName: String,
     language: AppLanguage,
     strings: PaySaathiStrings,
+    payGuardState: OperationUiState<PayGuardAssessment>,
     paymentChecksState: DataUiState<List<PaymentCheckRecord>>,
     messageAnalysesState: DataUiState<List<MessageAnalysisRecord>>,
     scamGymState: DataUiState<List<ScamGymProgressRecord>>,
     incidentReportsState: DataUiState<List<IncidentReportRecord>>,
     isSpeaking: Boolean,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onEvaluateSafety: (upiId: String, payeeName: String, amountText: String, inputMode: String, flags: List<PressureFlag>) -> Unit,
+    onResetAssessment: () -> Unit,
     onSpeak: (String) -> Unit,
     onStopSpeak: () -> Unit,
     onNavigatePayGuard: () -> Unit,
@@ -79,27 +99,27 @@ fun HomeDashboardScreen(
     onNavigateReputation: () -> Unit,
     onNavigateSettings: () -> Unit
 ) {
-    val firstName = userName.trim().split(" ").firstOrNull().orEmpty().ifBlank { "Friend" }
-    val checksCount = (paymentChecksState as? DataUiState.Success)?.data?.size ?: 0
-    val msgCount = (messageAnalysesState as? DataUiState.Success)?.data?.size ?: 0
-    val gymCount = (scamGymState as? DataUiState.Success)?.data?.size ?: 0
-    val reportsCount = (incidentReportsState as? DataUiState.Success)?.data?.size ?: 0
-    val totalRealActivity = checksCount + msgCount + gymCount + reportsCount
+    val firstName = userName.trim().split(" ").firstOrNull().orEmpty().ifBlank { "Member" }
+
+    var showScanQrSheet by remember { mutableStateOf(false) }
+    var showMobilePaySheet by remember { mutableStateOf(false) }
+    var showBankPaySheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 620.dp)
+                .widthIn(max = 640.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Hero Companion Greeting Card
+            // Header Bar & 3D Financial Security Hero Card
             item {
-                Card(
+                GlassSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(26.dp),
-                    colors = CardDefaults.cardColors(containerColor = ForestGreen)
+                    shape = RoundedCornerShape(28.dp),
+                    elevation = 14.dp,
+                    containerColor = GlassPanelFill
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -110,201 +130,172 @@ fun HomeDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            SaathiAvatarIllustration(size = 54.dp, description = "Saathi mascot")
+                            SaathiAvatarIllustration(size = 52.dp, description = "Saathi mascot")
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "${strings.greetingPrefix}, $firstName",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = PureWhite,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = TextPrimary,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = strings.tagline,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = SoftSage
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             IconButton(
                                 onClick = onNavigateSettings,
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(44.dp)
+                                    .shadow(4.dp, CircleShape, ambientColor = SoftDuskShadow, spotColor = SoftDuskShadow)
                                     .testTag("home_settings_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Settings,
                                     contentDescription = strings.navSettings,
-                                    tint = PureWhite
+                                    tint = DeepDuskBlue,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = DeepForestGreen.copy(alpha = 0.6f)
-                        ) {
-                            Text(
-                                text = strings.safetyPledge,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = PureWhite,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
-
-                        ReadAloudButton(
-                            textToSpeak = "${strings.greetingPrefix} $firstName. ${strings.safetyPledge}",
-                            isSpeaking = isSpeaking,
-                            strings = strings,
-                            onSpeak = onSpeak,
-                            onStop = onStopSpeak
+                        // 3D Financial Security Canvas Banner
+                        FinancialSecurity3DHero(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp),
+                            description = "3D Payment Security Shield"
                         )
                     }
                 }
             }
 
-            // Quick Multilingual Switcher
+            // VISUAL HIGHLIGHT: SEND MONEY & PAY DASHBOARD (Direct Workflows)
             item {
-                LanguagePillRow(
-                    selected = language,
-                    onSelect = onSelectLanguage
-                )
-            }
-
-            // Primary Senior-Friendly Action Tiles
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DashboardActionCard(
-                        title = strings.homeCheckPaymentTitle,
-                        subtitle = strings.homeCheckPaymentDesc,
-                        icon = Icons.Default.QrCodeScanner,
-                        iconBg = ForestGreen,
-                        iconTint = PureWhite,
-                        cardBg = PureWhite,
-                        borderColor = ForestGreen.copy(alpha = 0.35f),
-                        testTag = "home_tile_pay_guard",
-                        onClick = onNavigatePayGuard
-                    )
-                    DashboardActionCard(
-                        title = strings.homeExplainMessageTitle,
-                        subtitle = strings.homeExplainMessageDesc,
-                        icon = Icons.Default.MarkEmailUnread,
-                        iconBg = WarmGold,
-                        iconTint = DeepForestGreen,
-                        cardBg = PureWhite,
-                        borderColor = WarmGold.copy(alpha = 0.55f),
-                        testTag = "home_tile_explainer",
-                        onClick = onNavigateExplainer
-                    )
-                    DashboardActionCard(
-                        title = strings.homeScamGymTitle,
-                        subtitle = strings.homeScamGymDesc,
-                        icon = Icons.Default.FitnessCenter,
-                        iconBg = SoftSage,
-                        iconTint = ForestGreen,
-                        cardBg = PureWhite,
-                        borderColor = SoftSage,
-                        testTag = "home_tile_scam_gym",
-                        onClick = onNavigateScamGym
-                    )
-                    DashboardActionCard(
-                        title = strings.homeAfterKitTitle,
-                        subtitle = strings.homeAfterKitDesc,
-                        icon = Icons.Default.HealthAndSafety,
-                        iconBg = RiskRedContainer,
-                        iconTint = RiskRedAccent,
-                        cardBg = PureWhite,
-                        borderColor = RiskRedAccent.copy(alpha = 0.35f),
-                        testTag = "home_tile_after_kit",
-                        onClick = onNavigateAfterKit
-                    )
-                }
-            }
-
-            // Community Reputation & Fraud Patterns Shortcut
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onNavigateReputation)
-                        .testTag("home_tile_reputation"),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = WarmGoldSurface),
-                    border = BorderStroke(1.5.dp, WarmGold)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = WarmGold,
-                            modifier = Modifier.size(50.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = strings.homeReputationShortcut,
-                                    tint = DeepForestGreen,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = strings.homeReputationShortcut,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = WarmGoldDeep,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = strings.homeReputationShortcutDesc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Open",
-                            tint = WarmGoldDeep
-                        )
-                    }
-                }
-            }
-
-            // Real Persisted Safety Activity Card (Strictly Zero Fabricated Stats)
-            item {
-                Card(
+                GlassSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SoftSage)
+                    shape = RoundedCornerShape(28.dp),
+                    elevation = 14.dp
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text(
-                            text = strings.homeActivityTitle,
+                            text = "Send Money & Pay",
                             style = MaterialTheme.typography.titleLarge,
-                            color = ForestGreen,
+                            color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
-                        if (totalRealActivity == 0) {
-                            Text(
-                                text = strings.homeNoActivityYet,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
+
+                        // 2x2 Distinctive Payment Actions Grid
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                StatPill(strings.homeChecksCount, checksCount, Modifier.weight(1f))
-                                StatPill(strings.homeMessagesCount, msgCount, Modifier.weight(1f))
-                                StatPill(strings.homeGymCount, gymCount, Modifier.weight(1f))
-                                StatPill(strings.homeReportsCount, reportsCount, Modifier.weight(1f))
+                                PremiumPaymentCard(
+                                    title = "Scan QR",
+                                    subtitle = "Pay any QR code",
+                                    icon = Icons.Default.QrCodeScanner,
+                                    iconBg = SkyTint,
+                                    testTag = "home_action_scan_qr",
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onResetAssessment()
+                                        showScanQrSheet = true
+                                    }
+                                )
+                                PremiumPaymentCard(
+                                    title = "Pay Mobile",
+                                    subtitle = "To phone / UPI ID",
+                                    icon = Icons.Default.Smartphone,
+                                    iconBg = PeachTint,
+                                    testTag = "home_action_pay_mobile",
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onResetAssessment()
+                                        showMobilePaySheet = true
+                                    }
+                                )
                             }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                PremiumPaymentCard(
+                                    title = "Pay Bank",
+                                    subtitle = "Account & IFSC",
+                                    icon = Icons.Default.AccountBalance,
+                                    iconBg = PeachTint,
+                                    testTag = "home_action_pay_bank",
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onResetAssessment()
+                                        showBankPaySheet = true
+                                    }
+                                )
+                                PremiumPaymentCard(
+                                    title = "History",
+                                    subtitle = "View transactions",
+                                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                                    iconBg = SkyTint,
+                                    testTag = "home_action_payment_history",
+                                    modifier = Modifier.weight(1f),
+                                    onClick = onNavigatePayGuard
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // RECENT PAYMENTS SECTION
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Recent Payments",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    TextButton(
+                        onClick = onNavigatePayGuard,
+                        modifier = Modifier.testTag("home_view_all_history_button")
+                    ) {
+                        Text(
+                            text = "View All",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = DeepDuskBlue,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            when (paymentChecksState) {
+                is DataUiState.Loading -> item {
+                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = DeepDuskBlue)
+                    }
+                }
+                is DataUiState.Error -> item {
+                    CompactEmptyPaymentsCard()
+                }
+                is DataUiState.Success -> {
+                    val list = paymentChecksState.data
+                    if (list.isEmpty()) {
+                        item { CompactEmptyPaymentsCard() }
+                    } else {
+                        items(list.take(3), key = { it.id }) { record ->
+                            RecentPaymentRowCard(record = record)
                         }
                     }
                 }
@@ -313,96 +304,216 @@ fun HomeDashboardScreen(
             item { Spacer(Modifier.height(16.dp)) }
         }
     }
+
+    // Direct Payment Workflow Sheets
+    if (showScanQrSheet) {
+        ScanQrPaymentSheet(
+            strings = strings,
+            payGuardState = payGuardState,
+            onEvaluateSafety = onEvaluateSafety,
+            onResetAssessment = onResetAssessment,
+            onDismiss = {
+                showScanQrSheet = false
+                onResetAssessment()
+            }
+        )
+    }
+
+    if (showMobilePaySheet) {
+        MobilePaymentSheet(
+            strings = strings,
+            payGuardState = payGuardState,
+            onEvaluateSafety = onEvaluateSafety,
+            onResetAssessment = onResetAssessment,
+            onDismiss = {
+                showMobilePaySheet = false
+                onResetAssessment()
+            }
+        )
+    }
+
+    if (showBankPaySheet) {
+        BankPaymentSheet(
+            strings = strings,
+            payGuardState = payGuardState,
+            onEvaluateSafety = onEvaluateSafety,
+            onResetAssessment = onResetAssessment,
+            onDismiss = {
+                showBankPaySheet = false
+                onResetAssessment()
+            }
+        )
+    }
 }
 
 @Composable
-private fun DashboardActionCard(
+private fun PremiumPaymentCard(
     title: String,
     subtitle: String,
     icon: ImageVector,
     iconBg: Color,
-    iconTint: Color,
-    cardBg: Color,
-    borderColor: Color,
     testTag: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = 82.dp)
+            .shadow(6.dp, RoundedCornerShape(22.dp), ambientColor = SoftDuskShadow, spotColor = SoftDuskShadow)
             .testTag(testTag),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = BorderStroke(1.5.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        color = GlassPanelFill,
+        border = BorderStroke(1.2.dp, GlassBorderColor)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
                 color = iconBg,
-                modifier = Modifier.size(54.dp)
+                modifier = Modifier.size(50.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = iconTint,
-                        modifier = Modifier.size(30.dp)
+                        tint = DeepDuskBlue,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Open $title",
-                tint = ForestGreen
+                contentDescription = null,
+                tint = DeepDuskBlue,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
 }
 
 @Composable
-private fun StatPill(label: String, value: Int, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = SoftSage.copy(alpha = 0.7f)
+private fun CompactEmptyPaymentsCard() {
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Text(
+            text = "No recent payments yet. Previous payment checks will appear here.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            modifier = Modifier.padding(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun RecentPaymentRowCard(record: PaymentCheckRecord) {
+    val (statusBg, statusFg) = when (record.riskLevel.uppercase()) {
+        "RED" -> RiskRedContainer to RiskRedOnContainer
+        "AMBER" -> WarningAmberContainer to TextPrimary
+        else -> RiskGreenContainer to RiskGreenOnContainer
+    }
+
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.headlineSmall,
-                color = ForestGreen,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = DeepForestGreen,
-                maxLines = 1
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = SkyTint,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AccountBalance,
+                            contentDescription = null,
+                            tint = DeepDuskBlue,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = record.payeeName.ifBlank { record.upiId },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = record.upiId,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (record.amountInr > 0) {
+                    Text(
+                        text = "₹${record.amountInr.toInt()}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DeepDuskBlue,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = statusBg
+                ) {
+                    Text(
+                        text = record.riskLevel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = statusFg,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
         }
     }
 }

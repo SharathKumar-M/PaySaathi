@@ -23,7 +23,9 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(String(64), primary_key=True, default=lambda: str(uuid.uuid4()))
-    phone_e164 = Column(String(24), unique=True, nullable=False, index=True)
+    firebase_uid = Column(String(128), unique=True, nullable=True, index=True)
+    email = Column(String(120), unique=True, nullable=True, index=True)
+    phone_e164 = Column(String(24), unique=True, nullable=True, index=True)
     country_iso = Column(String(4), nullable=False, default="IN")
     display_name = Column(String(120), nullable=False, default="PaySaathi Member")
     preferred_language = Column(String(8), nullable=False, default="en")

@@ -1,14 +1,21 @@
 package com.example.ui.navigation
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.HealthAndSafety
@@ -22,13 +29,11 @@ import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,10 +42,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +60,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.voice.VoiceGuideManager
+import com.example.ui.components.AppBackground
 import com.example.ui.components.FloatingSaathiButton
 import com.example.ui.components.SaathiAssistantSheet
 import com.example.ui.screens.AfterKitScreen
@@ -60,10 +70,13 @@ import com.example.ui.screens.PayGuardScreen
 import com.example.ui.screens.ReputationPatternsScreen
 import com.example.ui.screens.ScamGymScreen
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.theme.ForestGreen
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SoftSage
-import com.example.ui.theme.WarmCream
+import com.example.ui.theme.DeepDuskBlue
+import com.example.ui.theme.GlassBorderColor
+import com.example.ui.theme.GlassPanelFill
+import com.example.ui.theme.SkyTint
+import com.example.ui.theme.SoftDuskShadow
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
 import com.example.viewmodel.PaySaathiViewModel
 
 object PaySaathiRoutes {
@@ -154,196 +167,233 @@ fun PaySaathiAppShell(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavRail = maxWidth >= 600.dp
+    AppBackground {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavRail = maxWidth >= 600.dp
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = WarmCream,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            bottomBar = {
-                if (!useNavRail) {
-                    NavigationBar(
-                        containerColor = PureWhite,
-                        tonalElevation = 3.dp
-                    ) {
-                        tabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTab(tab.route) },
-                                modifier = Modifier.testTag("bottom_nav_${tab.route}"),
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = tab.label,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = ForestGreen,
-                                    selectedTextColor = ForestGreen,
-                                    indicatorColor = SoftSage,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-                }
-            },
-            floatingActionButton = {
-                FloatingSaathiButton(
-                    strings = strings,
-                    onClick = { showSaathiSheet = true }
-                )
-            }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(WarmCream)
-                    .padding(innerPadding)
-            ) {
-                if (useNavRail) {
-                    NavigationRail(
-                        containerColor = PureWhite,
-                        modifier = Modifier.fillMaxHeight()
-                    ) {
-                        tabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateToTab(tab.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label, maxLines = 1) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = ForestGreen,
-                                    selectedTextColor = ForestGreen,
-                                    indicatorColor = SoftSage
-                                )
-                            )
-                        }
-                    }
-                }
-
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = PaySaathiRoutes.HOME
-                    ) {
-                        composable(PaySaathiRoutes.HOME) {
-                            HomeDashboardScreen(
-                                userName = viewModel.userDisplayName,
-                                language = prefs.language,
-                                strings = strings,
-                                paymentChecksState = paymentChecks,
-                                messageAnalysesState = messageAnalyses,
-                                scamGymState = scamGymProgress,
-                                incidentReportsState = incidentReports,
-                                isSpeaking = isSpeaking,
-                                onSelectLanguage = viewModel::setLanguage,
-                                onSpeak = voiceManager::speak,
-                                onStopSpeak = voiceManager::stopSpeaking,
-                                onNavigatePayGuard = { navigateToTab(PaySaathiRoutes.PAY_GUARD) },
-                                onNavigateExplainer = { navigateToTab(PaySaathiRoutes.EXPLAINER) },
-                                onNavigateScamGym = { navigateToTab(PaySaathiRoutes.SCAM_GYM) },
-                                onNavigateAfterKit = { navigateToTab(PaySaathiRoutes.AFTER_KIT) },
-                                onNavigateReputation = { navController.navigate(PaySaathiRoutes.REPUTATION) },
-                                onNavigateSettings = { navController.navigate(PaySaathiRoutes.SETTINGS) }
-                            )
-                        }
-                        composable(PaySaathiRoutes.PAY_GUARD) {
-                            PayGuardScreen(
-                                strings = strings,
-                                payGuardState = payGuardState,
-                                isSaved = payGuardSaved,
-                                isSaving = isSavingCheck,
-                                historyState = paymentChecks,
-                                isSpeaking = isSpeaking,
-                                onEvaluate = viewModel::evaluatePaymentSafety,
-                                onSaveCheck = viewModel::saveCurrentPayGuardCheck,
-                                onResetAssessment = viewModel::resetPayGuard,
-                                onSpeak = voiceManager::speak,
-                                onStopSpeak = voiceManager::stopSpeaking
-                            )
-                        }
-                        composable(PaySaathiRoutes.EXPLAINER) {
-                            MessageExplainerScreen(
-                                strings = strings,
-                                explainerState = explainerState,
-                                historyState = messageAnalyses,
-                                isSpeaking = isSpeaking,
-                                onAnalyze = viewModel::explainSuspiciousMessage,
-                                onReset = viewModel::resetMessageExplainer,
-                                onSpeak = voiceManager::speak,
-                                onStopSpeak = voiceManager::stopSpeaking
-                            )
-                        }
-                        composable(PaySaathiRoutes.SCAM_GYM) {
-                            ScamGymScreen(
-                                language = prefs.language,
-                                strings = strings,
-                                progressState = scamGymProgress,
-                                isSpeaking = isSpeaking,
-                                onSelectAnswer = viewModel::recordScamGymAnswer,
-                                onSpeak = voiceManager::speak,
-                                onStopSpeak = voiceManager::stopSpeaking
-                            )
-                        }
-                        composable(PaySaathiRoutes.AFTER_KIT) {
-                            AfterKitScreen(
-                                strings = strings,
-                                reportsState = incidentReports,
-                                isSubmitting = isSubmittingReport,
-                                feedbackMessage = reportFeedback,
-                                onSubmitReport = viewModel::submitIncidentReport,
-                                onMarkResolved = viewModel::markIncidentResolved,
-                                onClearFeedback = viewModel::clearReportFeedback
-                            )
-                        }
-                        composable(PaySaathiRoutes.REPUTATION) {
-                            ReputationPatternsScreen(
-                                strings = strings,
-                                lookupState = reputationLookup,
-                                communityState = communityReputation,
-                                fraudPatterns = fraudPatterns,
-                                onSearch = viewModel::searchScamReputation
-                            )
-                        }
-                        composable(PaySaathiRoutes.SETTINGS) {
-                            SettingsScreen(
-                                userName = viewModel.userDisplayName,
-                                userPhoneE164 = viewModel.userPhoneE164,
-                                strings = strings,
-                                prefs = prefs,
-                                appLockSettings = appLockSettings,
-                                onSelectLanguage = viewModel::setLanguage,
-                                onSelectTextSize = viewModel::setTextSize,
-                                onToggleAutoRead = viewModel::setAutoReadSaathi,
-                                onToggleSlowVoice = viewModel::setSlowVoice,
-                                onSaveBackendUrl = viewModel::setFastApiBaseUrl,
-                                onEnableAppPin = viewModel::enableAppPin,
-                                onDisableAppPin = viewModel::disableAppPin,
-                                onToggleBiometric = viewModel::setBiometricUnlock,
-                                onSignOut = {
-                                    voiceManager.stopSpeaking()
-                                    voiceManager.stopListening()
-                                    viewModel.signOut(onSignedOut)
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                bottomBar = {
+                    if (!useNavRail) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .shadow(
+                                    elevation = 12.dp,
+                                    shape = CircleShape,
+                                    ambientColor = SoftDuskShadow,
+                                    spotColor = SoftDuskShadow
+                                ),
+                            shape = CircleShape,
+                            color = GlassPanelFill,
+                            border = BorderStroke(1.2.dp, GlassBorderColor)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                tabs.forEach { tab ->
+                                    val selected = currentRoute == tab.route
+                                    Surface(
+                                        onClick = { navigateToTab(tab.route) },
+                                        shape = CircleShape,
+                                        color = if (selected) SkyTint else Color.Transparent,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(56.dp)
+                                            .testTag("bottom_nav_${tab.route}")
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier.padding(vertical = 4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tab.label,
+                                                tint = if (selected) DeepDuskBlue else TextSecondary,
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                            Text(
+                                                text = tab.label,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (selected) DeepDuskBlue else TextSecondary,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                            )
+                                        }
+                                    }
                                 }
-                            )
+                            }
+                        }
+                    }
+                },
+                floatingActionButton = {
+                    FloatingSaathiButton(
+                        strings = strings,
+                        onClick = { showSaathiSheet = true }
+                    )
+                }
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    if (useNavRail) {
+                        Surface(
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .fillMaxHeight()
+                                .shadow(12.dp, RoundedCornerShape(28.dp)),
+                            shape = RoundedCornerShape(28.dp),
+                            color = GlassPanelFill,
+                            border = BorderStroke(1.2.dp, GlassBorderColor)
+                        ) {
+                            NavigationRail(
+                                containerColor = Color.Transparent,
+                                modifier = Modifier.fillMaxHeight()
+                            ) {
+                                tabs.forEach { tab ->
+                                    val selected = currentRoute == tab.route
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { navigateToTab(tab.route) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tab.label,
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                        },
+                                        label = { Text(tab.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                                        colors = NavigationRailItemDefaults.colors(
+                                            selectedIconColor = DeepDuskBlue,
+                                            selectedTextColor = DeepDuskBlue,
+                                            indicatorColor = SkyTint
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = PaySaathiRoutes.HOME
+                        ) {
+                            composable(PaySaathiRoutes.HOME) {
+                                HomeDashboardScreen(
+                                    userName = viewModel.userDisplayName,
+                                    language = prefs.language,
+                                    strings = strings,
+                                    payGuardState = payGuardState,
+                                    paymentChecksState = paymentChecks,
+                                    messageAnalysesState = messageAnalyses,
+                                    scamGymState = scamGymProgress,
+                                    incidentReportsState = incidentReports,
+                                    isSpeaking = isSpeaking,
+                                    onSelectLanguage = viewModel::setLanguage,
+                                    onEvaluateSafety = viewModel::evaluatePaymentSafety,
+                                    onResetAssessment = viewModel::resetPayGuard,
+                                    onSpeak = voiceManager::speak,
+                                    onStopSpeak = voiceManager::stopSpeaking,
+                                    onNavigatePayGuard = { navigateToTab(PaySaathiRoutes.PAY_GUARD) },
+                                    onNavigateExplainer = { navigateToTab(PaySaathiRoutes.EXPLAINER) },
+                                    onNavigateScamGym = { navigateToTab(PaySaathiRoutes.SCAM_GYM) },
+                                    onNavigateAfterKit = { navigateToTab(PaySaathiRoutes.AFTER_KIT) },
+                                    onNavigateReputation = { navController.navigate(PaySaathiRoutes.REPUTATION) },
+                                    onNavigateSettings = { navController.navigate(PaySaathiRoutes.SETTINGS) }
+                                )
+                            }
+                            composable(PaySaathiRoutes.PAY_GUARD) {
+                                PayGuardScreen(
+                                    strings = strings,
+                                    payGuardState = payGuardState,
+                                    isSaved = payGuardSaved,
+                                    isSaving = isSavingCheck,
+                                    historyState = paymentChecks,
+                                    isSpeaking = isSpeaking,
+                                    onEvaluate = viewModel::evaluatePaymentSafety,
+                                    onSaveCheck = viewModel::saveCurrentPayGuardCheck,
+                                    onResetAssessment = viewModel::resetPayGuard,
+                                    onSpeak = voiceManager::speak,
+                                    onStopSpeak = voiceManager::stopSpeaking
+                                )
+                            }
+                            composable(PaySaathiRoutes.EXPLAINER) {
+                                MessageExplainerScreen(
+                                    strings = strings,
+                                    explainerState = explainerState,
+                                    historyState = messageAnalyses,
+                                    isSpeaking = isSpeaking,
+                                    onAnalyze = { text, bitmap, _ -> viewModel.explainSuspiciousMessage(text, bitmap) },
+                                    onReset = viewModel::resetMessageExplainer,
+                                    onSpeak = voiceManager::speak,
+                                    onStopSpeak = voiceManager::stopSpeaking
+                                )
+                            }
+                            composable(PaySaathiRoutes.SCAM_GYM) {
+                                ScamGymScreen(
+                                    language = prefs.language,
+                                    strings = strings,
+                                    progressState = scamGymProgress,
+                                    isSpeaking = isSpeaking,
+                                    onSelectAnswer = viewModel::recordScamGymAnswer,
+                                    onSpeak = voiceManager::speak,
+                                    onStopSpeak = voiceManager::stopSpeaking
+                                )
+                            }
+                            composable(PaySaathiRoutes.AFTER_KIT) {
+                                AfterKitScreen(
+                                    strings = strings,
+                                    reportsState = incidentReports,
+                                    isSubmitting = isSubmittingReport,
+                                    feedbackMessage = reportFeedback,
+                                    onSubmitReport = viewModel::submitIncidentReport,
+                                    onMarkResolved = viewModel::markIncidentResolved,
+                                    onClearFeedback = viewModel::clearReportFeedback
+                                )
+                            }
+                            composable(PaySaathiRoutes.REPUTATION) {
+                                ReputationPatternsScreen(
+                                    strings = strings,
+                                    lookupState = reputationLookup,
+                                    communityState = communityReputation,
+                                    fraudPatterns = fraudPatterns,
+                                    onSearch = viewModel::searchScamReputation
+                                )
+                            }
+                            composable(PaySaathiRoutes.SETTINGS) {
+                                SettingsScreen(
+                                    userName = viewModel.userDisplayName,
+                                    userPhoneE164 = viewModel.userPhoneE164,
+                                    strings = strings,
+                                    prefs = prefs,
+                                    appLockSettings = appLockSettings,
+                                    onSelectLanguage = viewModel::setLanguage,
+                                    onSelectTextSize = viewModel::setTextSize,
+                                    onToggleAutoRead = viewModel::setAutoReadSaathi,
+                                    onToggleSlowVoice = viewModel::setSlowVoice,
+                                    onSaveBackendUrl = viewModel::setFastApiBaseUrl,
+                                    onEnableAppPin = viewModel::enableAppPin,
+                                    onDisableAppPin = viewModel::disableAppPin,
+                                    onToggleBiometric = viewModel::setBiometricUnlock,
+                                    onSignOut = {
+                                        voiceManager.stopSpeaking()
+                                        voiceManager.stopListening()
+                                        viewModel.signOut(onSignedOut)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

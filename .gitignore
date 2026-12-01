@@ -20,3 +20,26 @@ debug.keystore
 backend/.venv/
 backend/__pycache__/
 backend/*.db
+firebase-service-account.json
+
+# Firebase private credentials
+firebase-service-account.json
+**/firebase-service-account.json
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+backend/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Build outputs
+**/build/
+
+.idea/

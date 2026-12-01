@@ -33,6 +33,7 @@ import com.example.data.remote.PaySaathiApiClient
 import com.example.data.repository.PaySaathiBackendRepository
 import com.example.ui.navigation.PaySaathiAppShell
 import com.example.ui.screens.AppLockScreen
+import com.example.ui.screens.AppPinSetupScreen
 import com.example.ui.screens.AuthOnboardingScreen
 import com.example.ui.theme.PaySaathiTheme
 import com.example.viewmodel.AuthViewModel
@@ -78,11 +79,11 @@ private fun PaySaathiRoot(activity: FragmentActivity) {
     val lockSettings by sessionStore.appLockSettings.collectAsStateWithLifecycle()
     val strings = remember(prefs.language) { LocalizedStrings.get(prefs.language) }
 
-    // Dynamically track OS biometric availability so disabling biometrics at OS level never strands the user
-    var canBiometric by remember { mutableStateOf(BiometricUnlockHelper.isBiometricAvailable(context)) }
-    val effectiveLockRequired = lockSettings.pinEnabled || (lockSettings.biometricEnabled && canBiometric)
+    // Dynamically track Android System Lock (Fingerprint, Face, Phone Pattern, PIN, Password)
+    var canSystemLock by remember { mutableStateOf(BiometricUnlockHelper.isSystemLockAvailable(context)) }
+    val effectiveLockRequired = canSystemLock || lockSettings.pinEnabled
 
-    // Gate returning authenticated users behind optional App PIN / Biometric lock on cold launch & background resume
+    // Gate returning authenticated users behind native Android system lock or App PIN on launch & resume
     var isAppUnlocked by rememberSaveable { mutableStateOf(!effectiveLockRequired) }
 
     LaunchedEffect(effectiveLockRequired) {
@@ -101,7 +102,7 @@ private fun PaySaathiRoot(activity: FragmentActivity) {
                     }
                 }
                 Lifecycle.Event.ON_RESUME -> {
-                    canBiometric = BiometricUnlockHelper.isBiometricAvailable(context)
+                    canSystemLock = BiometricUnlockHelper.isSystemLockAvailable(context)
                 }
                 else -> Unit
             }
@@ -113,6 +114,7 @@ private fun PaySaathiRoot(activity: FragmentActivity) {
     PaySaathiTheme(textScale = prefs.textSize.scale) {
         val currentSession = session
         if (currentSession == null) {
+            // Unauthenticated: Google Sign-In Screen
             val authViewModel: AuthViewModel = viewModel(
                 key = "phone_auth_vm",
                 factory = viewModelFactory {
@@ -132,18 +134,18 @@ private fun PaySaathiRoot(activity: FragmentActivity) {
                 }
             )
         } else if (effectiveLockRequired && !isAppUnlocked) {
+            // Returning Authenticated User: Native Android System Unlock (Fingerprint / Pattern / PIN) Screen
             AppLockScreen(
                 strings = strings,
                 lockSettings = lockSettings,
-                canUseBiometric = canBiometric,
+                canUseSystemLock = canSystemLock,
                 initialLockoutSeconds = sessionStore.getRemainingPinLockoutSeconds(),
                 onVerifyPin = { candidate -> sessionStore.verifyAppPinProtected(candidate) },
-                onRequestBiometric = { onError ->
-                    BiometricUnlockHelper.promptUnlock(
+                onRequestSystemUnlock = { onError ->
+                    BiometricUnlockHelper.promptSystemUnlock(
                         activity = activity,
                         title = strings.unlockAppTitle,
-                        subtitle = strings.unlockAppSubtitle,
-                        negativeButtonText = if (lockSettings.pinEnabled) "Use App PIN" else "Cancel",
+                        subtitle = "Use your fingerprint, face, or phone pattern to unlock",
                         onSuccess = {
                             sessionStore.resetPinBruteForceState()
                             isAppUnlocked = true
@@ -160,6 +162,7 @@ private fun PaySaathiRoot(activity: FragmentActivity) {
                 }
             )
         } else {
+            // Authenticated & Unlocked: Main Application Shell
             key(currentSession.userId) {
                 val viewModel: PaySaathiViewModel = viewModel(
                     key = currentSession.userId,

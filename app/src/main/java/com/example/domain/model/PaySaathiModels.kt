@@ -67,7 +67,8 @@ sealed interface DataUiState<out T> {
 
 data class AuthSession(
     val userId: String,
-    val phoneE164: String,
+    val phoneE164: String = "",
+    val email: String? = null,
     val countryIso: String = "IN",
     val displayName: String = "PaySaathi Member",
     val preferredLanguage: String = "en"

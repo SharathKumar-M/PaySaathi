@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -29,8 +30,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -59,18 +58,23 @@ import com.example.domain.model.DataUiState
 import com.example.domain.model.IdentifierType
 import com.example.domain.model.IncidentReportRecord
 import com.example.domain.model.ScamCategories
+import com.example.ui.components.AppBackground
+import com.example.ui.components.EmergencyAfterKit3D
 import com.example.ui.components.FriendlyEmptyCard
 import com.example.ui.components.FriendlyErrorCard
-import com.example.ui.theme.ForestGreen
-import com.example.ui.theme.PureWhite
+import com.example.ui.components.GlassSurface
+import com.example.ui.theme.DangerRed
+import com.example.ui.theme.DeepDuskBlue
+import com.example.ui.theme.GlassBorderColor
+import com.example.ui.theme.OnPrimaryWhite
+import com.example.ui.theme.PeachTint
 import com.example.ui.theme.RiskGreenContainer
 import com.example.ui.theme.RiskGreenOnContainer
-import com.example.ui.theme.RiskRedAccent
 import com.example.ui.theme.RiskRedContainer
 import com.example.ui.theme.RiskRedOnContainer
-import com.example.ui.theme.SoftSage
-import com.example.ui.theme.WarmGold
-import com.example.ui.theme.WarmGoldSurface
+import com.example.ui.theme.SkyTint
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -109,361 +113,395 @@ fun AfterKitScreen(
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 620.dp)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = strings.afterKitTitle,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = ForestGreen,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = strings.afterKitSubtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Urgent 1930 Emergency Call Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = RiskRedContainer),
-                    border = BorderStroke(2.dp, RiskRedAccent)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+    AppBackground {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
                     ) {
-                        Text(
-                            text = strings.emergencyStepsTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = RiskRedOnContainer,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Button(
-                            onClick = {
-                                val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930"))
-                                context.startActivity(dialIntent)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 58.dp)
-                                .testTag("after_kit_call_1930_button"),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = RiskRedAccent)
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(Icons.Default.Call, contentDescription = null, tint = PureWhite)
-                            Spacer(Modifier.width(10.dp))
                             Text(
-                                text = strings.call1930Now,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = PureWhite
+                                text = strings.afterKitTitle,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold
                             )
-                        }
-                        emergencySteps.forEach { step ->
                             Text(
-                                text = step,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = RiskRedOnContainer
+                                text = strings.afterKitSubtitle,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextSecondary
+                            )
+                            EmergencyAfterKit3D(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(130.dp),
+                                description = "3D Emergency Hotline and Card Freeze"
                             )
                         }
                     }
                 }
-            }
 
-            // Incident Reporting Form
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.5.dp, SoftSage)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                // Urgent 1930 Emergency Call Card
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = RiskRedContainer,
+                        border = BorderStroke(2.dp, DangerRed),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(Icons.Default.ReportProblem, contentDescription = null, tint = ForestGreen)
                             Text(
-                                text = strings.reportIncidentTitle,
+                                text = strings.emergencyStepsTitle,
                                 style = MaterialTheme.typography.titleLarge,
-                                color = ForestGreen,
+                                color = RiskRedOnContainer,
                                 fontWeight = FontWeight.Bold
                             )
-                        }
-
-                        // Identifier Type selector
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IdentifierType.entries.forEach { type ->
-                                FilterChip(
-                                    selected = identifierType == type,
-                                    onClick = { identifierType = type },
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("after_kit_type_${type.name.lowercase()}"),
-                                    label = { Text(type.name) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = ForestGreen,
-                                        selectedLabelColor = PureWhite
-                                    )
-                                )
-                            }
-                        }
-
-                        OutlinedTextField(
-                            value = suspectIdentifier,
-                            onValueChange = {
-                                suspectIdentifier = it
-                                onClearFeedback()
-                            },
-                            label = { Text(strings.suspectIdentifierLabel) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("after_kit_identifier_input"),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-
-                        Text(
-                            text = strings.scamCategoryLabel,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = ForestGreen,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            ScamCategories.all.take(6).forEach { cat ->
-                                FilterChip(
-                                    selected = selectedCategory == cat,
-                                    onClick = { selectedCategory = cat },
-                                    label = { Text(ScamCategories.displayLabel(cat)) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = ForestGreen,
-                                        selectedLabelColor = PureWhite
-                                    )
-                                )
-                            }
-                        }
-
-                        OutlinedTextField(
-                            value = description,
-                            onValueChange = { description = it },
-                            label = { Text(strings.incidentDetailsLabel) },
-                            minLines = 3,
-                            maxLines = 6,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("after_kit_details_input"),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-
-                        OutlinedTextField(
-                            value = amountLostText,
-                            onValueChange = { amountLostText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text(strings.amountLostLabel) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("after_kit_amount_input"),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = WarmGoldSurface,
-                            border = BorderStroke(1.dp, WarmGold)
-                        ) {
-                            Row(
+                            Button(
+                                onClick = {
+                                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930"))
+                                    context.startActivity(dialIntent)
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    .heightIn(min = 58.dp)
+                                    .testTag("after_kit_call_1930_button"),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
                             ) {
-                                Text(
-                                    text = strings.shareToReputationToggle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Switch(
-                                    checked = shareToReputation,
-                                    onCheckedChange = { shareToReputation = it },
-                                    colors = SwitchDefaults.colors(checkedTrackColor = ForestGreen),
-                                    modifier = Modifier.testTag("after_kit_share_reputation_switch")
-                                )
-                            }
-                        }
-
-                        if (!feedbackMessage.isNullOrBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = RiskGreenContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = feedbackMessage,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = RiskGreenOnContainer,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = {
-                                onSubmitReport(
-                                    suspectIdentifier,
-                                    identifierType,
-                                    selectedCategory,
-                                    description,
-                                    amountLostText,
-                                    shareToReputation
-                                ) {
-                                    suspectIdentifier = ""
-                                    description = ""
-                                    amountLostText = "0"
-                                }
-                            },
-                            enabled = !isSubmitting && suspectIdentifier.isNotBlank(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .testTag("after_kit_submit_button"),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
-                        ) {
-                            if (isSubmitting) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(22.dp),
-                                    color = PureWhite,
-                                    strokeWidth = 2.5.dp
-                                )
+                                Icon(Icons.Default.Call, contentDescription = null, tint = OnPrimaryWhite, modifier = Modifier.size(28.dp))
                                 Spacer(Modifier.width(10.dp))
-                                Text("Submitting securely...")
-                            } else {
                                 Text(
-                                    text = strings.submitReportButton,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = strings.call1930Now,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = OnPrimaryWhite
+                                )
+                            }
+                            emergencySteps.forEach { step ->
+                                Text(
+                                    text = step,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = RiskRedOnContainer
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Incident Reporting Form
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Default.ReportProblem, contentDescription = null, tint = DeepDuskBlue, modifier = Modifier.size(28.dp))
+                                Text(
+                                    text = strings.reportIncidentTitle,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = TextPrimary,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                        }
-                    }
-                }
-            }
 
-            // User's Submitted Reports List
-            item {
-                Text(
-                    text = strings.myReportsTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = ForestGreen,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            when (reportsState) {
-                is DataUiState.Loading -> {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = ForestGreen)
-                        }
-                    }
-                }
-                is DataUiState.Error -> {
-                    item { FriendlyErrorCard(message = reportsState.message) }
-                }
-                is DataUiState.Success -> {
-                    if (reportsState.data.isEmpty()) {
-                        item {
-                            FriendlyEmptyCard(
-                                title = strings.myReportsTitle,
-                                body = strings.noReportsEmpty
-                            )
-                        }
-                    } else {
-                        items(reportsState.data, key = { it.id }) { report ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = PureWhite),
-                                border = BorderStroke(1.dp, SoftSage)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = report.suspectIdentifier,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.weight(1f)
+                            // Identifier Type selector
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                IdentifierType.entries.forEach { type ->
+                                    FilterChip(
+                                        selected = identifierType == type,
+                                        onClick = { identifierType = type },
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("after_kit_type_${type.name.lowercase()}"),
+                                        shape = CircleShape,
+                                        label = { Text(type.name, style = MaterialTheme.typography.labelMedium) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = DeepDuskBlue,
+                                            selectedLabelColor = OnPrimaryWhite
                                         )
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = if (report.status == "RESOLVED") RiskGreenContainer else WarmGoldSurface
-                                        ) {
-                                            Text(
-                                                text = report.status,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (report.status == "RESOLVED") RiskGreenOnContainer else ForestGreen,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
-                                        }
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = suspectIdentifier,
+                                onValueChange = {
+                                    suspectIdentifier = it
+                                    onClearFeedback()
+                                },
+                                label = { Text(strings.suspectIdentifierLabel, style = MaterialTheme.typography.bodyLarge) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("after_kit_identifier_input"),
+                                shape = CircleShape
+                            )
+
+                            Text(
+                                text = strings.scamCategoryLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ScamCategories.all.take(6).forEach { cat ->
+                                    FilterChip(
+                                        selected = selectedCategory == cat,
+                                        onClick = { selectedCategory = cat },
+                                        shape = CircleShape,
+                                        label = { Text(ScamCategories.displayLabel(cat), style = MaterialTheme.typography.bodySmall) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = DeepDuskBlue,
+                                            selectedLabelColor = OnPrimaryWhite
+                                        )
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = description,
+                                onValueChange = { description = it },
+                                label = { Text(strings.incidentDetailsLabel, style = MaterialTheme.typography.bodyLarge) },
+                                minLines = 3,
+                                maxLines = 6,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("after_kit_details_input"),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+
+                            OutlinedTextField(
+                                value = amountLostText,
+                                onValueChange = { amountLostText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                                label = { Text(strings.amountLostLabel, style = MaterialTheme.typography.bodyLarge) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("after_kit_amount_input"),
+                                shape = CircleShape
+                            )
+
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = PeachTint,
+                                border = BorderStroke(1.dp, GlassBorderColor)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Share with Community Reputation DB",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TextPrimary
+                                        )
+                                        Text(
+                                            text = strings.shareToReputationToggle,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = TextSecondary
+                                        )
                                     }
+                                    Switch(
+                                        checked = shareToReputation,
+                                        onCheckedChange = { shareToReputation = it },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = OnPrimaryWhite,
+                                            checkedTrackColor = DeepDuskBlue
+                                        )
+                                    )
+                                }
+                            }
+
+                            if (!feedbackMessage.isNullOrBlank()) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = RiskGreenContainer
+                                ) {
                                     Text(
-                                        text = "${ScamCategories.displayLabel(report.scamCategory)} • ${report.identifierType}",
+                                        text = feedbackMessage,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = RiskGreenOnContainer,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                    )
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    onSubmitReport(
+                                        suspectIdentifier,
+                                        identifierType,
+                                        selectedCategory,
+                                        description,
+                                        amountLostText,
+                                        shareToReputation
+                                    ) {
+                                        suspectIdentifier = ""
+                                        description = ""
+                                        amountLostText = "0"
+                                    }
+                                },
+                                enabled = !isSubmitting && suspectIdentifier.isNotBlank() && description.isNotBlank(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 58.dp)
+                                    .testTag("after_kit_submit_button"),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = DeepDuskBlue)
+                            ) {
+                                if (isSubmitting) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        color = OnPrimaryWhite,
+                                        strokeWidth = 2.5.dp
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Text("Submitting...", style = MaterialTheme.typography.labelLarge, color = OnPrimaryWhite)
+                                } else {
+                                    Icon(Icons.Default.ReportProblem, contentDescription = null, tint = OnPrimaryWhite, modifier = Modifier.size(28.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = strings.submitReportButton,
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = ForestGreen
+                                        fontWeight = FontWeight.Bold,
+                                        color = OnPrimaryWhite
                                     )
-                                    Text(
-                                        text = report.maskedDescription,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    if (report.status != "RESOLVED" && report.id.isNotBlank()) {
-                                        OutlinedButton(
-                                            onClick = { onMarkResolved(report.id) },
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                            shape = RoundedCornerShape(14.dp)
-                                        ) {
-                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ForestGreen)
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Mark as Resolved", color = ForestGreen)
-                                        }
-                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            item { Spacer(Modifier.height(16.dp)) }
+                // Reported Incidents List
+                item {
+                    Text(
+                        text = strings.myReportsTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                when (reportsState) {
+                    is DataUiState.Loading -> item { CircularProgressIndicator(modifier = Modifier.size(28.dp)) }
+                    is DataUiState.Error -> item { FriendlyErrorCard(message = reportsState.message) }
+                    is DataUiState.Success -> {
+                        val list = reportsState.data
+                        if (list.isEmpty()) {
+                            item {
+                                FriendlyEmptyCard(
+                                    title = strings.homeNoActivityYet,
+                                    body = strings.afterKitSubtitle
+                                )
+                            }
+                        } else {
+                            items(list, key = { it.id }) { item ->
+                                IncidentRowCard(
+                                    item = item,
+                                    strings = strings,
+                                    onResolve = { onMarkResolved(item.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item { Spacer(Modifier.height(16.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IncidentRowCard(
+    item: IncidentReportRecord,
+    strings: PaySaathiStrings,
+    onResolve: () -> Unit
+) {
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = item.suspectIdentifier,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = item.scamCategory,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextSecondary
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = if (item.status == "RESOLVED") RiskGreenContainer else RiskRedContainer
+                ) {
+                    Text(
+                        text = item.status,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (item.status == "RESOLVED") RiskGreenOnContainer else RiskRedOnContainer,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+            if (item.status != "RESOLVED") {
+                OutlinedButton(
+                    onClick = onResolve,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.2.dp, DeepDuskBlue)
+                ) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = DeepDuskBlue)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Mark Resolved", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = DeepDuskBlue)
+                }
+            }
         }
     }
 }

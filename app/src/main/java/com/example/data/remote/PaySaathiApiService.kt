@@ -27,39 +27,22 @@ import java.util.concurrent.TimeUnit
 // --- Auth DTOs ---
 
 @JsonClass(generateAdapter = true)
-data class OtpRequestBody(
-    @Json(name = "phone_number") val phoneNumber: String,
-    @Json(name = "country_iso") val countryIso: String?
-)
-
-@JsonClass(generateAdapter = true)
-data class OtpRequestResponse(
-    @Json(name = "challenge_id") val challengeId: String,
-    @Json(name = "phone_e164") val phoneE164: String,
-    @Json(name = "masked_phone") val maskedPhone: String,
-    @Json(name = "country_iso") val countryIso: String,
-    @Json(name = "expires_in_seconds") val expiresInSeconds: Int,
-    @Json(name = "resend_after_seconds") val resendAfterSeconds: Int
-)
-
-@JsonClass(generateAdapter = true)
-data class OtpVerifyBody(
-    @Json(name = "challenge_id") val challengeId: String,
-    @Json(name = "phone_number") val phoneNumber: String,
-    @Json(name = "country_iso") val countryIso: String?,
-    @Json(name = "otp_code") val otpCode: String,
-    @Json(name = "display_name") val displayName: String?,
-    @Json(name = "preferred_language") val preferredLanguage: String,
-    @Json(name = "device_label") val deviceLabel: String
+data class FirebaseExchangeBody(
+    @Json(name = "id_token") val idToken: String,
+    @Json(name = "display_name") val displayName: String? = null,
+    @Json(name = "preferred_language") val preferredLanguage: String = "en",
+    @Json(name = "device_label") val deviceLabel: String = "Android Device"
 )
 
 @JsonClass(generateAdapter = true)
 data class UserProfileDto(
     @Json(name = "id") val id: String,
-    @Json(name = "phone_e164") val phoneE164: String,
-    @Json(name = "country_iso") val countryIso: String,
-    @Json(name = "display_name") val displayName: String,
-    @Json(name = "preferred_language") val preferredLanguage: String,
+    @Json(name = "firebase_uid") val firebaseUid: String? = null,
+    @Json(name = "email") val email: String? = null,
+    @Json(name = "phone_e164") val phoneE164: String? = null,
+    @Json(name = "country_iso") val countryIso: String = "IN",
+    @Json(name = "display_name") val displayName: String = "PaySaathi Member",
+    @Json(name = "preferred_language") val preferredLanguage: String = "en",
     @Json(name = "is_phone_verified") val isPhoneVerified: Boolean = true
 )
 
@@ -240,11 +223,8 @@ interface PaySaathiAuthRefreshApi {
 }
 
 interface PaySaathiApiService {
-    @POST("api/v1/auth/otp/request")
-    suspend fun requestOtp(@Body body: OtpRequestBody): OtpRequestResponse
-
-    @POST("api/v1/auth/otp/verify")
-    suspend fun verifyOtp(@Body body: OtpVerifyBody): AuthTokenResponse
+    @POST("api/v1/auth/firebase/exchange")
+    suspend fun exchangeFirebaseToken(@Body body: FirebaseExchangeBody): AuthTokenResponse
 
     @POST("api/v1/auth/logout")
     suspend fun logout(@Body body: LogoutBody): StatusResponse
@@ -407,7 +387,8 @@ class PaySaathiApiClient(
                                 refreshToken = body.refreshToken,
                                 session = AuthSession(
                                     userId = body.user.id,
-                                    phoneE164 = body.user.phoneE164,
+                                    phoneE164 = body.user.phoneE164 ?: "",
+                                    email = body.user.email,
                                     countryIso = body.user.countryIso,
                                     displayName = body.user.displayName,
                                     preferredLanguage = body.user.preferredLanguage
@@ -455,7 +436,7 @@ class PaySaathiApiClient(
     companion object {
         internal fun isPublicOrRefreshAuthPath(path: String): Boolean {
             val normalized = path.trimEnd('/')
-            return normalized.contains("/api/v1/auth/otp/") ||
+            return normalized.endsWith("/api/v1/auth/firebase/exchange") ||
                 normalized.endsWith("/api/v1/auth/refresh") ||
                 normalized.endsWith("/api/v1/auth/logout")
         }

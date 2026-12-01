@@ -19,9 +19,11 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.DeepForestGreen
 import com.example.ui.theme.ForestGreen
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RiskRedAccent
 import com.example.ui.theme.SoftSage
 import com.example.ui.theme.WarmCream
 import com.example.ui.theme.WarmGold
+import com.example.ui.theme.WarmGoldDeep
 import com.example.ui.theme.WarmGoldSurface
 
 /**
@@ -67,7 +69,7 @@ fun SaathiAvatarIllustration(
             center = Offset(cx, cy * 1.02f)
         )
 
-        // Gentle glasses frames (senior-friendly approachable companion look)
+        // Gentle glasses frames
         val glassR = w * 0.085f
         val leftEye = Offset(cx - w * 0.11f, cy * 0.96f)
         val rightEye = Offset(cx + w * 0.11f, cy * 0.96f)
@@ -110,7 +112,7 @@ fun SaathiAvatarIllustration(
 }
 
 /**
- * Warm editorial shield & companion banner artwork for Onboarding and Home header.
+ * 3D Smartphone, UPI QR Scanner & Protective Shield banner artwork.
  */
 @Composable
 fun OnboardingHeroIllustration(
@@ -123,7 +125,7 @@ fun OnboardingHeroIllustration(
         val w = size.width
         val h = size.height
 
-        // Warm organic backdrop card gradient
+        // Premium organic backdrop card gradient
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(SoftSage, WarmCream, WarmGoldSurface),
@@ -133,7 +135,7 @@ fun OnboardingHeroIllustration(
             cornerRadius = CornerRadius(48f, 48f)
         )
 
-        // Soft decorative sun / calm circle behind shield
+        // Decorative background aura circles
         drawCircle(
             color = WarmGold.copy(alpha = 0.28f),
             radius = h * 0.42f,
@@ -145,7 +147,7 @@ fun OnboardingHeroIllustration(
             center = Offset(w * 0.24f, h * 0.78f)
         )
 
-        // Smartphone silhouette on the left-center
+        // 3D Smartphone silhouette
         val phoneW = w * 0.24f
         val phoneH = h * 0.68f
         val phoneLeft = w * 0.22f
@@ -224,15 +226,250 @@ fun OnboardingHeroIllustration(
             style = Stroke(width = 10f, cap = StrokeCap.Round)
         )
 
+        // Warm gold rupee coin floating nearby
+        val coinX = w * 0.82f
+        val coinY = h * 0.32f
+        drawCircle(color = WarmGold, radius = 22f, center = Offset(coinX, coinY))
+        drawCircle(color = PureWhite, radius = 22f, center = Offset(coinX, coinY), style = Stroke(width = 3f))
+
         // Warm gold sparkles
-        drawCircle(color = WarmGold, radius = 8f, center = Offset(w * 0.80f, h * 0.25f))
+        drawCircle(color = WarmGold, radius = 8f, center = Offset(w * 0.88f, h * 0.65f))
         drawCircle(color = ForestGreen.copy(alpha = 0.5f), radius = 6f, center = Offset(w * 0.14f, h * 0.30f))
-        drawCircle(color = WarmGold, radius = 5f, center = Offset(w * 0.85f, h * 0.68f))
     }
 }
 
 /**
- * Scam Gym warm trophy & magnifying shield banner illustration.
+ * 3D Payment Card + Rupee Coin Financial Security Hero Illustration for Home Header.
+ */
+@Composable
+fun FinancialSecurity3DHero(
+    modifier: Modifier = Modifier,
+    description: String = "3D Payment Card with Rupee Coins and Security Shield"
+) {
+    Canvas(
+        modifier = modifier.semantics { contentDescription = description }
+    ) {
+        val w = size.width
+        val h = size.height
+
+        // Backdrop gradient
+        drawRoundRect(
+            brush = Brush.horizontalGradient(
+                colors = listOf(ForestGreen, DeepForestGreen)
+            ),
+            cornerRadius = CornerRadius(36f, 36f)
+        )
+
+        // Floating ambient rings
+        drawCircle(
+            color = PureWhite.copy(alpha = 0.08f),
+            radius = h * 0.65f,
+            center = Offset(w * 0.85f, h * 0.35f)
+        )
+
+        // 3D Credit/Debit Payment Card
+        val cardW = w * 0.48f
+        val cardH = h * 0.52f
+        val cardLeft = w * 0.45f
+        val cardTop = h * 0.24f
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(WarmGold, WarmGoldDeep),
+                start = Offset(cardLeft, cardTop),
+                end = Offset(cardLeft + cardW, cardTop + cardH)
+            ),
+            topLeft = Offset(cardLeft, cardTop),
+            size = Size(cardW, cardH),
+            cornerRadius = CornerRadius(20f, 20f)
+        )
+        // Floating Chip
+        drawRoundRect(
+            color = WarmCream,
+            topLeft = Offset(cardLeft + cardW * 0.15f, cardTop + cardH * 0.25f),
+            size = Size(cardW * 0.20f, cardH * 0.28f),
+            cornerRadius = CornerRadius(6f, 6f)
+        )
+
+        // Protective Shield Badge in front of Card
+        val sx = w * 0.32f
+        val sy = h * 0.50f
+        val sw = h * 0.45f
+        val sh = h * 0.52f
+        val shieldPath = Path().apply {
+            moveTo(sx, sy - sh * 0.5f)
+            lineTo(sx - sw * 0.48f, sy - sh * 0.32f)
+            lineTo(sx - sw * 0.48f, sy + sh * 0.04f)
+            cubicTo(
+                sx - sw * 0.48f, sy + sh * 0.32f,
+                sx - sw * 0.18f, sy + sh * 0.46f,
+                sx, sy + sh * 0.52f
+            )
+            cubicTo(
+                sx + sw * 0.18f, sy + sh * 0.46f,
+                sx + sw * 0.48f, sy + sh * 0.32f,
+                sx + sw * 0.48f, sy + sh * 0.04f
+            )
+            lineTo(sx + sw * 0.48f, sy - sh * 0.32f)
+            close()
+        }
+        drawPath(
+            path = shieldPath,
+            color = SoftSage
+        )
+        drawCircle(color = ForestGreen, radius = sw * 0.22f, center = Offset(sx, sy))
+        val check = Path().apply {
+            moveTo(sx - sw * 0.09f, sy + sw * 0.01f)
+            lineTo(sx - sw * 0.01f, sy + sw * 0.08f)
+            lineTo(sx + sw * 0.11f, sy - sw * 0.07f)
+        }
+        drawPath(check, color = PureWhite, style = Stroke(width = 8f, cap = StrokeCap.Round))
+    }
+}
+
+/**
+ * 3D Smartphone Scanning UPI QR Code Hero Illustration for Pay Guard.
+ */
+@Composable
+fun UpiQrScannerHero(
+    modifier: Modifier = Modifier,
+    description: String = "3D Smartphone scanning UPI QR code illustration"
+) {
+    Canvas(
+        modifier = modifier.semantics { contentDescription = description }
+    ) {
+        val w = size.width
+        val h = size.height
+
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(ForestGreen, DeepForestGreen)
+            ),
+            cornerRadius = CornerRadius(36f, 36f)
+        )
+
+        // Floating QR Card on Left
+        val qrLeft = w * 0.18f
+        val qrTop = h * 0.20f
+        val qrW = w * 0.32f
+        val qrH = h * 0.60f
+        drawRoundRect(
+            color = PureWhite,
+            topLeft = Offset(qrLeft, qrTop),
+            size = Size(qrW, qrH),
+            cornerRadius = CornerRadius(18f, 18f)
+        )
+        // QR Code Pattern blocks
+        drawRoundRect(
+            color = DeepForestGreen,
+            topLeft = Offset(qrLeft + qrW * 0.15f, qrTop + qrH * 0.15f),
+            size = Size(qrW * 0.32f, qrW * 0.32f),
+            cornerRadius = CornerRadius(6f, 6f)
+        )
+        drawRoundRect(
+            color = WarmGold,
+            topLeft = Offset(qrLeft + qrW * 0.53f, qrTop + qrH * 0.15f),
+            size = Size(qrW * 0.32f, qrW * 0.32f),
+            cornerRadius = CornerRadius(6f, 6f)
+        )
+        drawRoundRect(
+            color = ForestGreen,
+            topLeft = Offset(qrLeft + qrW * 0.15f, qrTop + qrH * 0.53f),
+            size = Size(qrW * 0.32f, qrW * 0.32f),
+            cornerRadius = CornerRadius(6f, 6f)
+        )
+
+        // 3D Phone Scanner Overlay on Right
+        val phoneLeft = w * 0.54f
+        val phoneTop = h * 0.14f
+        val phoneW = w * 0.30f
+        val phoneH = h * 0.72f
+        drawRoundRect(
+            color = SoftSage,
+            topLeft = Offset(phoneLeft, phoneTop),
+            size = Size(phoneW, phoneH),
+            cornerRadius = CornerRadius(22f, 22f)
+        )
+        drawRoundRect(
+            color = DeepForestGreen,
+            topLeft = Offset(phoneLeft + 8f, phoneTop + 14f),
+            size = Size(phoneW - 16f, phoneH - 28f),
+            cornerRadius = CornerRadius(16f, 16f)
+        )
+
+        // Green Scan Beam line
+        drawLine(
+            color = WarmGold,
+            start = Offset(phoneLeft + 12f, h * 0.50f),
+            end = Offset(phoneLeft + phoneW - 12f, h * 0.50f),
+            strokeWidth = 6f
+        )
+    }
+}
+
+/**
+ * 3D Smartphone SMS Message Analyzer Hero Illustration.
+ */
+@Composable
+fun MessageFraudAnalyzer3D(
+    modifier: Modifier = Modifier,
+    description: String = "3D SMS Message Fraud Analyzer illustration"
+) {
+    Canvas(
+        modifier = modifier.semantics { contentDescription = description }
+    ) {
+        val w = size.width
+        val h = size.height
+
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(SoftSage, WarmCream)
+            ),
+            cornerRadius = CornerRadius(36f, 36f)
+        )
+
+        // Smartphone with SMS Message Bubble
+        val phoneLeft = w * 0.25f
+        val phoneTop = h * 0.15f
+        val phoneW = w * 0.50f
+        val phoneH = h * 0.70f
+        drawRoundRect(
+            color = DeepForestGreen,
+            topLeft = Offset(phoneLeft, phoneTop),
+            size = Size(phoneW, phoneH),
+            cornerRadius = CornerRadius(24f, 24f)
+        )
+        drawRoundRect(
+            color = PureWhite,
+            topLeft = Offset(phoneLeft + 10f, phoneTop + 16f),
+            size = Size(phoneW - 20f, phoneH - 32f),
+            cornerRadius = CornerRadius(18f, 18f)
+        )
+
+        // Incoming message bubble
+        drawRoundRect(
+            color = WarmGoldSurface,
+            topLeft = Offset(phoneLeft + 20f, phoneTop + 36f),
+            size = Size(phoneW - 40f, phoneH * 0.45f),
+            cornerRadius = CornerRadius(12f, 12f)
+        )
+
+        // Magnifying Lens Badge
+        val magX = w * 0.70f
+        val magY = h * 0.55f
+        drawCircle(color = ForestGreen, radius = 28f, center = Offset(magX, magY))
+        drawCircle(color = SoftSage, radius = 20f, center = Offset(magX, magY))
+        drawLine(
+            color = ForestGreen,
+            start = Offset(magX + 14f, magY + 14f),
+            end = Offset(magX + 30f, magY + 30f),
+            strokeWidth = 8f,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+/**
+ * Scam Gym practice medal & trophy banner illustration.
  */
 @Composable
 fun ScamGymBannerIllustration(
@@ -249,19 +486,7 @@ fun ScamGymBannerIllustration(
             brush = Brush.horizontalGradient(
                 colors = listOf(ForestGreen, DeepForestGreen)
             ),
-            cornerRadius = CornerRadius(40f, 40f)
-        )
-
-        // Soft decorative rings
-        drawCircle(
-            color = Color.White.copy(alpha = 0.08f),
-            radius = h * 0.72f,
-            center = Offset(w * 0.86f, h * 0.30f)
-        )
-        drawCircle(
-            color = WarmGold.copy(alpha = 0.18f),
-            radius = h * 0.42f,
-            center = Offset(w * 0.82f, h * 0.55f)
+            cornerRadius = CornerRadius(36f, 36f)
         )
 
         // Golden Medal Shield on right side
@@ -275,5 +500,82 @@ fun ScamGymBannerIllustration(
             lineTo(cx + h * 0.09f, cy - h * 0.07f)
         }
         drawPath(check, color = ForestGreen, style = Stroke(width = 8f, cap = StrokeCap.Round))
+    }
+}
+
+/**
+ * 3D Threat Radar Hero Illustration for Community Reputation Screen.
+ */
+@Composable
+fun ReputationPatterns3D(
+    modifier: Modifier = Modifier,
+    description: String = "3D Threat Radar and Community Reports illustration"
+) {
+    Canvas(
+        modifier = modifier.semantics { contentDescription = description }
+    ) {
+        val w = size.width
+        val h = size.height
+
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(ForestGreen, DeepForestGreen)
+            ),
+            cornerRadius = CornerRadius(36f, 36f)
+        )
+
+        // Radar Dish Concentric Rings
+        val rx = w * 0.75f
+        val ry = h * 0.50f
+        drawCircle(color = SoftSage.copy(alpha = 0.20f), radius = h * 0.38f, center = Offset(rx, ry))
+        drawCircle(color = WarmGold.copy(alpha = 0.30f), radius = h * 0.26f, center = Offset(rx, ry))
+        drawCircle(color = PureWhite, radius = 12f, center = Offset(rx, ry))
+
+        // Radar Sweep Line
+        drawLine(
+            color = WarmGold,
+            start = Offset(rx, ry),
+            end = Offset(rx - h * 0.24f, ry - h * 0.18f),
+            strokeWidth = 5f,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+/**
+ * 3D Emergency Helpline & Card Freeze Hero Illustration for AfterKit Screen.
+ */
+@Composable
+fun EmergencyAfterKit3D(
+    modifier: Modifier = Modifier,
+    description: String = "3D Emergency Hotline and Card Freeze illustration"
+) {
+    Canvas(
+        modifier = modifier.semantics { contentDescription = description }
+    ) {
+        val w = size.width
+        val h = size.height
+
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(RiskRedAccent, DeepForestGreen)
+            ),
+            cornerRadius = CornerRadius(36f, 36f)
+        )
+
+        // Emergency Shield
+        val sx = w * 0.78f
+        val sy = h * 0.50f
+        val sw = h * 0.50f
+        val sh = h * 0.60f
+        drawCircle(color = PureWhite.copy(alpha = 0.15f), radius = h * 0.40f, center = Offset(sx, sy))
+        drawCircle(color = WarmGold, radius = h * 0.20f, center = Offset(sx, sy))
+        val crossPath = Path().apply {
+            moveTo(sx - 12f, sy)
+            lineTo(sx + 12f, sy)
+            moveTo(sx, sy - 12f)
+            lineTo(sx, sy + 12f)
+        }
+        drawPath(crossPath, color = DeepForestGreen, style = Stroke(width = 8f, cap = StrokeCap.Round))
     }
 }

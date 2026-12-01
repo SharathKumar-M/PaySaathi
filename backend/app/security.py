@@ -1,5 +1,4 @@
 import hashlib
-import hmac
 import ipaddress
 import logging
 import os
@@ -40,14 +39,9 @@ def get_jwt_secret() -> str:
     return _require_secret("JWT_SECRET_KEY")
 
 
-def get_otp_pepper() -> str:
-    return _require_secret("OTP_HASH_PEPPER")
-
-
 def validate_security_config() -> None:
     """Fail fast at FastAPI startup if required cryptographic secrets are missing or weak."""
     get_jwt_secret()
-    get_otp_pepper()
 
 
 def _parse_trusted_proxy_networks() -> list:
@@ -108,26 +102,6 @@ def get_refresh_token_ttl_days() -> int:
     return max(1, int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "30")))
 
 
-def get_otp_expire_seconds() -> int:
-    return max(60, int(os.getenv("OTP_EXPIRE_SECONDS", "300")))
-
-
-def get_otp_resend_cooldown_seconds() -> int:
-    return max(15, int(os.getenv("OTP_RESEND_COOLDOWN_SECONDS", "60")))
-
-
-def get_otp_max_attempts() -> int:
-    return max(3, int(os.getenv("OTP_MAX_ATTEMPTS", "5")))
-
-
-def get_otp_max_requests_per_phone_hour() -> int:
-    return max(2, int(os.getenv("OTP_MAX_REQUESTS_PER_PHONE_HOUR", "5")))
-
-
-def get_otp_max_requests_per_ip_hour() -> int:
-    return max(5, int(os.getenv("OTP_MAX_REQUESTS_PER_IP_HOUR", "15")))
-
-
 def mask_sensitive_text(raw: str) -> str:
     text = raw.strip()
     text = OTP_CTX_RE.sub(r"\1\2[OTP_MASKED]", text)
@@ -172,29 +146,6 @@ def mask_phone_e164(phone_e164: str) -> str:
     if len(phone_e164) <= 6:
         return phone_e164
     return f"{phone_e164[:4]}••••{phone_e164[-4:]}"
-
-
-def generate_secure_otp() -> str:
-    """Generate a cryptographically random 6-digit OTP using OS entropy."""
-    return f"{secrets.randbelow(1_000_000):06d}"
-
-
-def hash_otp(otp_code: str, phone_e164: str) -> Tuple[str, str]:
-    """Return (otp_hash_hex, salt_hex) using PBKDF2-HMAC-SHA256 with random salt and server pepper."""
-    salt = secrets.token_bytes(16)
-    material = f"{phone_e164}:{otp_code}:{get_otp_pepper()}".encode("utf-8")
-    digest = hashlib.pbkdf2_hmac("sha256", material, salt, 120_000)
-    return digest.hex(), salt.hex()
-
-
-def verify_otp(otp_code: str, phone_e164: str, stored_hash: str, salt_hex: str) -> bool:
-    try:
-        salt = bytes.fromhex(salt_hex)
-        material = f"{phone_e164}:{otp_code}:{get_otp_pepper()}".encode("utf-8")
-        digest = hashlib.pbkdf2_hmac("sha256", material, salt, 120_000)
-        return hmac.compare_digest(digest.hex(), stored_hash)
-    except ValueError:
-        return False
 
 
 def create_access_token(user_id: str, phone_e164: str) -> Tuple[str, int]:

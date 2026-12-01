@@ -4,11 +4,9 @@ import android.os.Build
 import com.example.core.security.PrivacyMasker
 import com.example.core.security.SecureSessionStore
 import com.example.data.preferences.UserPreferencesRepository
+import com.example.data.remote.FirebaseExchangeBody
 import com.example.data.remote.LogoutBody
 import com.example.data.remote.MessageAnalysisCreateBody
-import com.example.data.remote.OtpRequestBody
-import com.example.data.remote.OtpRequestResponse
-import com.example.data.remote.OtpVerifyBody
 import com.example.data.remote.PaySaathiApiClient
 import com.example.data.remote.PaymentCheckSaveBody
 import com.example.data.remote.RemoteIncidentRequest
@@ -53,32 +51,16 @@ class PaySaathiBackendRepository(
 
     private fun deviceLabel(): String = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(100)
 
-    // --- Phone Number + SMS OTP Authentication ---
+    // --- Firebase Phone Authentication Token Exchange ---
 
-    suspend fun requestOtp(phoneE164: String, countryIso: String): Result<OtpRequestResponse> =
-        safeApiCall {
-            service().requestOtp(
-                OtpRequestBody(
-                    phoneNumber = phoneE164,
-                    countryIso = countryIso
-                )
-            )
-        }
-
-    suspend fun verifyOtp(
-        challengeId: String,
-        phoneE164: String,
-        countryIso: String,
-        otpCode: String,
+    suspend fun exchangeFirebaseToken(
+        idToken: String,
         displayName: String?,
         preferredLanguage: String
     ): Result<AuthSession> = safeApiCall {
-        val response = service().verifyOtp(
-            OtpVerifyBody(
-                challengeId = challengeId,
-                phoneNumber = phoneE164,
-                countryIso = countryIso,
-                otpCode = otpCode,
+        val response = service().exchangeFirebaseToken(
+            FirebaseExchangeBody(
+                idToken = idToken,
                 displayName = displayName?.trim()?.ifBlank { null },
                 preferredLanguage = preferredLanguage,
                 deviceLabel = deviceLabel()
@@ -86,7 +68,8 @@ class PaySaathiBackendRepository(
         )
         val session = AuthSession(
             userId = response.user.id,
-            phoneE164 = response.user.phoneE164,
+            phoneE164 = response.user.phoneE164 ?: "",
+            email = response.user.email,
             countryIso = response.user.countryIso,
             displayName = response.user.displayName,
             preferredLanguage = response.user.preferredLanguage
@@ -109,7 +92,8 @@ class PaySaathiBackendRepository(
             )
             val updated = AuthSession(
                 userId = dto.id,
-                phoneE164 = dto.phoneE164,
+                phoneE164 = dto.phoneE164 ?: "",
+                email = dto.email,
                 countryIso = dto.countryIso,
                 displayName = dto.displayName,
                 preferredLanguage = dto.preferredLanguage

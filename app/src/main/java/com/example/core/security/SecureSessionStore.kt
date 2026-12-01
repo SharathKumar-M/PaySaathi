@@ -88,6 +88,7 @@ class SecureSessionStore(context: Context) {
             val sessionJson = JSONObject().apply {
                 put("userId", session.userId)
                 put("phoneE164", session.phoneE164)
+                put("email", session.email ?: "")
                 put("countryIso", session.countryIso)
                 put("displayName", session.displayName)
                 put("preferredLanguage", session.preferredLanguage)
@@ -107,6 +108,7 @@ class SecureSessionStore(context: Context) {
             val sessionJson = JSONObject().apply {
                 put("userId", session.userId)
                 put("phoneE164", session.phoneE164)
+                put("email", session.email ?: "")
                 put("countryIso", session.countryIso)
                 put("displayName", session.displayName)
                 put("preferredLanguage", session.preferredLanguage)
@@ -248,7 +250,8 @@ class SecureSessionStore(context: Context) {
             val json = JSONObject(raw)
             AuthSession(
                 userId = json.getString("userId"),
-                phoneE164 = json.getString("phoneE164"),
+                phoneE164 = json.optString("phoneE164", ""),
+                email = json.optString("email", "").ifBlank { null },
                 countryIso = json.optString("countryIso", "IN"),
                 displayName = json.optString("displayName", "PaySaathi Member"),
                 preferredLanguage = json.optString("preferredLanguage", "en")

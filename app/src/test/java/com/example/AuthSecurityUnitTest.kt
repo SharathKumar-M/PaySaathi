@@ -17,8 +17,7 @@ class AuthSecurityUnitTest {
         assertTrue(PaySaathiApiClient.shouldAttemptTokenRefresh("/api/v1/risk/evaluate"))
         assertTrue(PaySaathiApiClient.shouldAttemptTokenRefresh("/api/v1/incidents"))
 
-        assertFalse(PaySaathiApiClient.shouldAttemptTokenRefresh("/api/v1/auth/otp/request"))
-        assertFalse(PaySaathiApiClient.shouldAttemptTokenRefresh("/api/v1/auth/otp/verify"))
+        assertFalse(PaySaathiApiClient.shouldAttemptTokenRefresh("/api/v1/auth/firebase/exchange"))
         assertFalse(PaySaathiApiClient.shouldAttemptTokenRefresh("/api/v1/auth/refresh"))
         assertFalse(PaySaathiApiClient.shouldAttemptTokenRefresh("/api/v1/auth/logout"))
     }

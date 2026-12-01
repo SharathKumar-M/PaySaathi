@@ -22,81 +22,85 @@ val PlusJakartaSansFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Bold)
 )
 
+/**
+ * Senior & Older Adult First Typography Scale:
+ * Body text >= 18sp, Titles 22-26sp, Buttons 18sp SemiBold, Captions >= 14sp
+ */
 fun buildPaySaathiTypography(scale: Float = 1.0f): Typography {
     fun s(value: Float) = (value * scale).sp
     return Typography(
         displaySmall = TextStyle(
             fontFamily = NunitoFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = s(30f),
-            lineHeight = s(38f),
+            fontSize = s(34f),
+            lineHeight = s(42f),
             letterSpacing = (-0.2).sp
         ),
         headlineMedium = TextStyle(
             fontFamily = NunitoFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = s(24f),
-            lineHeight = s(32f)
+            fontWeight = FontWeight.SemiBold,
+            fontSize = s(28f),
+            lineHeight = s(36f)
         ),
         headlineSmall = TextStyle(
             fontFamily = NunitoFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = s(21f),
-            lineHeight = s(28f)
+            fontWeight = FontWeight.SemiBold,
+            fontSize = s(24f),
+            lineHeight = s(32f)
         ),
         titleLarge = TextStyle(
             fontFamily = NunitoFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = s(19f),
-            lineHeight = s(26f)
+            fontWeight = FontWeight.SemiBold,
+            fontSize = s(22f),
+            lineHeight = s(28f)
         ),
         titleMedium = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(17f),
-            lineHeight = s(24f)
+            fontSize = s(20f),
+            lineHeight = s(26f)
         ),
         titleSmall = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(15f),
-            lineHeight = s(21f)
+            fontSize = s(18f),
+            lineHeight = s(24f)
         ),
         bodyLarge = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = s(16f),
-            lineHeight = s(24f)
+            fontSize = s(18f),
+            lineHeight = s(26f)
         ),
         bodyMedium = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = s(15f),
-            lineHeight = s(22f)
+            fontWeight = FontWeight.Medium,
+            fontSize = s(18f),
+            lineHeight = s(26f)
         ),
         bodySmall = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = s(13f),
-            lineHeight = s(19f)
+            fontWeight = FontWeight.Medium,
+            fontSize = s(15f),
+            lineHeight = s(21f)
         ),
         labelLarge = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(15f),
-            lineHeight = s(20f)
+            fontSize = s(18f),
+            lineHeight = s(24f)
         ),
         labelMedium = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(13f),
-            lineHeight = s(18f)
+            fontSize = s(16f),
+            lineHeight = s(22f)
         ),
         labelSmall = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = s(12f),
-            lineHeight = s(16f)
+            fontSize = s(14f),
+            lineHeight = s(18f)
         )
     )
 }

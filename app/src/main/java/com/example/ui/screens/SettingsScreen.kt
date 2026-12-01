@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -27,8 +29,6 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -59,12 +59,17 @@ import com.example.core.i18n.TextSizeOption
 import com.example.core.security.AppLockSettings
 import com.example.core.security.BiometricUnlockHelper
 import com.example.data.preferences.UserAccessibilityPrefs
+import com.example.ui.components.AppBackground
+import com.example.ui.components.GlassSurface
 import com.example.ui.components.LanguagePillRow
-import com.example.ui.theme.ForestGreen
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RiskRedAccent
-import com.example.ui.theme.SoftSage
-import com.example.ui.theme.WarmGoldSurface
+import com.example.ui.theme.DangerRed
+import com.example.ui.theme.DeepDuskBlue
+import com.example.ui.theme.OnPrimaryWhite
+import com.example.ui.theme.PeachTint
+import com.example.ui.theme.PearlWhite
+import com.example.ui.theme.SkyTint
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
 
 @Composable
 fun SettingsScreen(
@@ -90,363 +95,402 @@ fun SettingsScreen(
     var urlSavedNotice by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 620.dp)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Text(
-                    text = strings.settingsTitle,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = ForestGreen,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Account Profile Card (Verified Phone Number)
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SoftSage)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = ForestGreen)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = userName.ifBlank { "PaySaathi Member" },
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            if (userPhoneE164.isNotBlank()) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Phone,
-                                        contentDescription = null,
-                                        tint = ForestGreen
-                                    )
-                                    Text(
-                                        text = userPhoneE164,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = ForestGreen,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-                    }
+    AppBackground {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                item {
+                    Text(
+                        text = strings.settingsTitle,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-            }
 
-            // App Security Card (Optional 4-Digit App PIN + Biometric Unlock)
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SoftSage)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                // Account Profile Card
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
                     ) {
                         Row(
+                            modifier = Modifier.padding(20.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = ForestGreen)
-                            Text(
-                                text = strings.appSecurityTitle,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = ForestGreen,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Text(
-                            text = strings.appSecuritySubtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = WarmGoldSurface
-                        ) {
-                            Text(
-                                text = strings.appPinNotUpiNotice,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
-                                onClick = { showPinDialog = true },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("settings_set_app_pin_button"),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
+                            Surface(
+                                shape = CircleShape,
+                                color = SkyTint,
+                                modifier = Modifier.size(52.dp)
                             ) {
-                                Text(
-                                    if (appLockSettings.pinEnabled) strings.changeAppPinButton else strings.setAppPinButton
-                                )
-                            }
-                            if (appLockSettings.pinEnabled) {
-                                OutlinedButton(
-                                    onClick = onDisableAppPin,
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("settings_remove_app_pin_button"),
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(1.dp, RiskRedAccent)
-                                ) {
-                                    Text(strings.disableAppPinButton, color = RiskRedAccent)
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Person, contentDescription = null, tint = DeepDuskBlue, modifier = Modifier.size(28.dp))
                                 }
                             }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Default.Fingerprint, contentDescription = null, tint = ForestGreen)
-                                Column {
-                                    Text(
-                                        text = strings.biometricUnlockLabel,
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                    if (!biometricAvailable) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = userName.ifBlank { "PaySaathi Member" },
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (userPhoneE164.isNotBlank()) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Phone,
+                                            contentDescription = null,
+                                            tint = DeepDuskBlue,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                         Text(
-                                            text = strings.biometricUnavailableNotice,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            text = userPhoneE164,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = DeepDuskBlue,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
                                 }
                             }
-                            Switch(
-                                checked = appLockSettings.biometricEnabled && biometricAvailable,
-                                enabled = biometricAvailable,
-                                onCheckedChange = onToggleBiometric,
-                                colors = SwitchDefaults.colors(checkedTrackColor = ForestGreen),
-                                modifier = Modifier.testTag("settings_biometric_switch")
-                            )
                         }
                     }
                 }
-            }
 
-            // Language Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SoftSage)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                // App Security Card
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
                     ) {
-                        Text(
-                            text = strings.chooseLanguage,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = ForestGreen,
-                            fontWeight = FontWeight.Bold
-                        )
-                        LanguagePillRow(
-                            selected = prefs.language,
-                            onSelect = onSelectLanguage
-                        )
-                    }
-                }
-            }
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Default.Lock, contentDescription = null, tint = DeepDuskBlue, modifier = Modifier.size(28.dp))
+                                Text(
+                                    text = strings.appSecurityTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = strings.appSecuritySubtitle,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextSecondary
+                            )
 
-            // Senior Text Size & Voice Accessibility Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SoftSage)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            text = strings.textSizeLabel,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = ForestGreen,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(
-                                TextSizeOption.NORMAL to "Normal",
-                                TextSizeOption.LARGE to "Large",
-                                TextSizeOption.EXTRA_LARGE to "Extra Large"
-                            ).forEach { (option, label) ->
-                                FilterChip(
-                                    selected = prefs.textSize == option,
-                                    onClick = { onSelectTextSize(option) },
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = PeachTint
+                            ) {
+                                Text(
+                                    text = strings.appPinNotUpiNotice,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = TextPrimary,
+                                    modifier = Modifier.padding(14.dp)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Button(
+                                    onClick = { showPinDialog = true },
                                     modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("settings_text_size_${option.code}"),
-                                    label = { Text(label) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = ForestGreen,
-                                        selectedLabelColor = PureWhite
+                                        .weight(1f)
+                                        .heightIn(min = 56.dp)
+                                        .testTag("settings_set_app_pin_button"),
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(containerColor = DeepDuskBlue)
+                                ) {
+                                    Text(
+                                        if (appLockSettings.pinEnabled) strings.changeAppPinButton else strings.setAppPinButton,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = OnPrimaryWhite
                                     )
+                                }
+                                if (appLockSettings.pinEnabled) {
+                                    OutlinedButton(
+                                        onClick = onDisableAppPin,
+                                        modifier = Modifier
+                                            .heightIn(min = 56.dp)
+                                            .testTag("settings_remove_app_pin_button"),
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.5.dp, DangerRed)
+                                    ) {
+                                        Text(strings.disableAppPinButton, color = DangerRed, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Default.Fingerprint, contentDescription = null, tint = DeepDuskBlue, modifier = Modifier.size(28.dp))
+                                    Column {
+                                        Text(
+                                            text = strings.biometricUnlockLabel,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = TextPrimary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        if (!biometricAvailable) {
+                                            Text(
+                                                text = strings.biometricUnavailableNotice,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = TextSecondary
+                                            )
+                                        }
+                                    }
+                                }
+                                Switch(
+                                    checked = appLockSettings.biometricEnabled && biometricAvailable,
+                                    enabled = biometricAvailable,
+                                    onCheckedChange = onToggleBiometric,
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = OnPrimaryWhite,
+                                        checkedTrackColor = DeepDuskBlue
+                                    ),
+                                    modifier = Modifier.testTag("settings_biometric_switch")
                                 )
                             }
                         }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = strings.autoReadLabel,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Switch(
-                                checked = prefs.autoReadSaathi,
-                                onCheckedChange = onToggleAutoRead,
-                                colors = SwitchDefaults.colors(checkedTrackColor = ForestGreen),
-                                modifier = Modifier.testTag("settings_auto_read_switch")
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = strings.slowVoiceLabel,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Switch(
-                                checked = prefs.slowVoice,
-                                onCheckedChange = onToggleSlowVoice,
-                                colors = SwitchDefaults.colors(checkedTrackColor = ForestGreen),
-                                modifier = Modifier.testTag("settings_slow_voice_switch")
-                            )
-                        }
                     }
                 }
-            }
 
-            // FastAPI + PostgreSQL Backend Configuration Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SoftSage)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                // Language Card
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(Icons.Default.Cloud, contentDescription = null, tint = ForestGreen)
                             Text(
-                                text = strings.backendUrlLabel,
+                                text = strings.chooseLanguage,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = ForestGreen,
+                                color = TextPrimary,
                                 fontWeight = FontWeight.Bold
                             )
-                        }
-                        Text(
-                            text = "PaySaathi uses FastAPI + PostgreSQL as its single source of truth for Phone OTP login, fraud risk checks, reputation records, and reports. Use http://10.0.2.2:8000/ on Android Emulator or your HTTPS URL on a physical device.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        OutlinedTextField(
-                            value = backendUrlDraft,
-                            onValueChange = {
-                                backendUrlDraft = it
-                                urlSavedNotice = false
-                            },
-                            placeholder = { Text(strings.backendUrlHint) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_backend_url_input"),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        Button(
-                            onClick = {
-                                onSaveBackendUrl(backendUrlDraft)
-                                urlSavedNotice = true
-                            },
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("settings_save_url_button"),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
-                        ) {
-                            Text(if (urlSavedNotice) "Saved" else "Save Server URL")
+                            LanguagePillRow(
+                                selected = prefs.language,
+                                onSelect = onSelectLanguage
+                            )
                         }
                     }
                 }
-            }
 
-            // Sign Out Button
-            item {
-                OutlinedButton(
-                    onClick = onSignOut,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp)
-                        .testTag("settings_sign_out_button"),
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.5.dp, RiskRedAccent)
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = RiskRedAccent)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = strings.signOutButton,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = RiskRedAccent,
-                        fontWeight = FontWeight.Bold
-                    )
+                // Senior Text Size & Voice Accessibility Card
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                text = strings.textSizeLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    TextSizeOption.entries.forEach { option ->
+                                        val isSelected = prefs.textSize == option
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { onSelectTextSize(option) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 52.dp)
+                                                .testTag("text_size_${option.name.lowercase()}"),
+                                            shape = CircleShape,
+                                            label = {
+                                                Text(
+                                                    text = option.name,
+                                                    style = MaterialTheme.typography.labelMedium
+                                                )
+                                            },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = DeepDuskBlue,
+                                                selectedLabelColor = OnPrimaryWhite
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = strings.autoReadLabel,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Switch(
+                                    checked = prefs.autoReadSaathi,
+                                    onCheckedChange = onToggleAutoRead,
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = OnPrimaryWhite,
+                                        checkedTrackColor = DeepDuskBlue
+                                    ),
+                                    modifier = Modifier.testTag("settings_auto_read_switch")
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = strings.slowVoiceLabel,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Switch(
+                                    checked = prefs.slowVoice,
+                                    onCheckedChange = onToggleSlowVoice,
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = OnPrimaryWhite,
+                                        checkedTrackColor = DeepDuskBlue
+                                    ),
+                                    modifier = Modifier.testTag("settings_slow_voice_switch")
+                                )
+                            }
+                        }
+                    }
                 }
-            }
 
-            item { Spacer(Modifier.height(16.dp)) }
+                // FastAPI Backend Server Config Card
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Default.Cloud, contentDescription = null, tint = DeepDuskBlue, modifier = Modifier.size(28.dp))
+                                Text(
+                                    text = strings.serverConnectionTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            OutlinedTextField(
+                                value = backendUrlDraft,
+                                onValueChange = {
+                                    backendUrlDraft = it
+                                    urlSavedNotice = false
+                                },
+                                placeholder = { Text(strings.backendUrlHint, style = MaterialTheme.typography.bodyLarge) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_backend_url_input")
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    onSaveBackendUrl(backendUrlDraft)
+                                    urlSavedNotice = true
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .testTag("settings_save_backend_url_button"),
+                                shape = CircleShape,
+                                border = BorderStroke(1.5.dp, DeepDuskBlue)
+                            ) {
+                                Text(
+                                    if (urlSavedNotice) "Server URL Saved" else "Save Server URL",
+                                    color = DeepDuskBlue,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Sign Out Button
+                item {
+                    Button(
+                        onClick = onSignOut,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 58.dp)
+                            .testTag("settings_sign_out_button"),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = strings.signOutButton,
+                            tint = OnPrimaryWhite,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = strings.signOutButton,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = OnPrimaryWhite
+                        )
+                    }
+                }
+
+                item { Spacer(Modifier.height(16.dp)) }
+            }
         }
     }
 
@@ -454,7 +498,7 @@ fun SettingsScreen(
         SetAppPinDialog(
             strings = strings,
             onDismiss = { showPinDialog = false },
-            onSavePin = { pin ->
+            onConfirmPin = { pin ->
                 onEnableAppPin(pin)
                 showPinDialog = false
             }
@@ -466,56 +510,62 @@ fun SettingsScreen(
 private fun SetAppPinDialog(
     strings: PaySaathiStrings,
     onDismiss: () -> Unit,
-    onSavePin: (String) -> Unit
+    onConfirmPin: (String) -> Unit
 ) {
-    var pin1 by remember { mutableStateOf("") }
-    var pin2 by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var pinText by remember { mutableStateOf("") }
+    var pinConfirmText by remember { mutableStateOf("") }
+    var dialogError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = strings.appPinLabel,
-                color = ForestGreen,
+                text = "Set 4-Digit App PIN",
+                style = MaterialTheme.typography.titleLarge,
+                color = DeepDuskBlue,
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = strings.appPinNotUpiNotice,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextSecondary
                 )
                 OutlinedTextField(
-                    value = pin1,
-                    onValueChange = {
-                        pin1 = it.filter { ch -> ch.isDigit() }.take(4)
-                        error = null
+                    value = pinText,
+                    onValueChange = { input ->
+                        pinText = input.filter { it.isDigit() }.take(4)
+                        dialogError = null
                     },
-                    label = { Text("Enter 4-digit App PIN") },
+                    label = { Text(strings.enterFourDigitAppPin, style = MaterialTheme.typography.bodyLarge) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true,
-                    modifier = Modifier.testTag("dialog_app_pin_input")
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = pin2,
-                    onValueChange = {
-                        pin2 = it.filter { ch -> ch.isDigit() }.take(4)
-                        error = null
+                    value = pinConfirmText,
+                    onValueChange = { input ->
+                        pinConfirmText = input.filter { it.isDigit() }.take(4)
+                        dialogError = null
                     },
-                    label = { Text("Confirm 4-digit App PIN") },
+                    label = { Text("Confirm 4-Digit App PIN", style = MaterialTheme.typography.bodyLarge) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true,
-                    modifier = Modifier.testTag("dialog_app_pin_confirm")
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxWidth()
                 )
-                if (!error.isNullOrBlank()) {
+                if (!dialogError.isNullOrBlank()) {
                     Text(
-                        text = error!!,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = RiskRedAccent
+                        text = dialogError!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -523,22 +573,27 @@ private fun SetAppPinDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    when {
-                        pin1.length != 4 -> error = "Please enter exactly 4 digits."
-                        pin1 != pin2 -> error = "PIN entries do not match."
-                        else -> onSavePin(pin1)
+                    if (pinText.length != 4) {
+                        dialogError = "App PIN must be exactly 4 digits."
+                    } else if (pinText != pinConfirmText) {
+                        dialogError = "App PINs do not match."
+                    } else {
+                        onConfirmPin(pinText)
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = ForestGreen),
-                modifier = Modifier.testTag("dialog_app_pin_save")
+                enabled = pinText.length == 4 && pinConfirmText.length == 4,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = DeepDuskBlue)
             ) {
-                Text("Save App PIN")
+                Text("Save PIN", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, color = OnPrimaryWhite)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = ForestGreen)
+                Text("Cancel", style = MaterialTheme.typography.labelLarge)
             }
-        }
+        },
+        containerColor = PearlWhite,
+        shape = RoundedCornerShape(28.dp)
     )
 }
