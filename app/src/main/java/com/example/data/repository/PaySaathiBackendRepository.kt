@@ -114,6 +114,15 @@ class PaySaathiBackendRepository(
 
     // --- Pay Guard & Payment Checks ---
 
+    private fun getLocalIsoTimestamp(): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            java.time.OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+        } else {
+            val sdf = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US)
+            sdf.format(java.util.Date())
+        }
+    }
+
     suspend fun evaluatePaymentRisk(
         upiId: String,
         payeeName: String,
@@ -121,13 +130,15 @@ class PaySaathiBackendRepository(
         inputMode: String,
         pressureFlags: List<PressureFlag>
     ): Result<PayGuardAssessment> = safeApiCall {
+        val localIsoTime = getLocalIsoTimestamp()
         val remoteRes = service().evaluatePaymentRisk(
             RemoteRiskRequest(
                 upiId = upiId,
                 payeeName = payeeName.trim(),
                 amountInr = amountInr,
                 inputMode = inputMode,
-                pressureFlags = pressureFlags.map { it.code }
+                pressureFlags = pressureFlags.map { it.code },
+                scanTimestamp = localIsoTime
             )
         )
         PayGuardAssessment(
@@ -142,7 +153,9 @@ class PaySaathiBackendRepository(
             communityReports = remoteRes.communityReports,
             unreportedPayee = remoteRes.unreportedPayee,
             recommendedGuidance = remoteRes.guidance,
-            sourceEngine = "FastAPI ML Engine (${remoteRes.modelVersion})"
+            sourceEngine = "FastAPI ML Engine (${remoteRes.modelVersion})",
+            mlApplicable = remoteRes.mlApplicable ?: false,
+            mlProbability = remoteRes.mlProbability
         )
     }
 

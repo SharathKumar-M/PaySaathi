@@ -18,7 +18,7 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parents[1] / ".env")
 from .auth_deps import get_current_user  # noqa: E402
 from .database import get_db  # noqa: E402
 from .firebase_auth import verify_firebase_id_token  # noqa: E402
-from .ml.fraud_model import fraud_ensemble  # noqa: E402
+from .ml.fraud_model import fraud_engine  # noqa: E402
 from .models import (  # noqa: E402
     IncidentReport,
     MessageAnalysis,
@@ -97,6 +97,7 @@ class RiskEvaluateRequest(BaseModel):
     amount_inr: float = Field(0.0, ge=0.0, le=10_000_000.0)
     input_mode: str = Field("MANUAL", pattern="^(QR|MANUAL)$")
     pressure_flags: List[str] = Field(default_factory=list)
+    scan_timestamp: Optional[str] = Field(None, max_length=64)
 
 
 class PaymentCheckSaveRequest(BaseModel):
@@ -402,12 +403,25 @@ def evaluate_payment_risk(
     reputation = db.query(ScamReputation).filter(ScamReputation.identifier_key == key).first()
     community_reports = reputation.report_count if reputation else 0
 
-    result = fraud_ensemble.predict(
+    scan_dt = None
+    if payload.scan_timestamp and payload.scan_timestamp.strip():
+        try:
+            import dateutil.parser
+            scan_dt = dateutil.parser.isoparse(payload.scan_timestamp.strip())
+        except Exception:
+            scan_dt = None
+
+    if scan_dt is None:
+        scan_dt = utcnow()
+
+    result = fraud_engine.predict(
         upi_id=payload.upi_id,
         payee_name=payload.payee_name,
         amount_inr=payload.amount_inr,
         pressure_flags=payload.pressure_flags,
         community_reports=community_reports,
+        input_mode=payload.input_mode,
+        scan_time=scan_dt,
     )
     return result
 

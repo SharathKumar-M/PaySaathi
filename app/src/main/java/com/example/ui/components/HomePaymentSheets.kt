@@ -1,6 +1,8 @@
 package com.example.ui.components
 
-import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,10 +20,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Smartphone
+import com.example.core.payment.QrImageDecoderHelper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,12 +61,10 @@ import com.example.domain.model.PayGuardAssessment
 import com.example.domain.model.PressureFlag
 import com.example.domain.model.RiskLevel
 import com.example.domain.model.UpiQrPayload
-import com.example.domain.risk.FraudRiskEngine
 import com.example.ui.theme.DeepDuskBlue
 import com.example.ui.theme.GlassBorderColor
 import com.example.ui.theme.OnPrimaryWhite
 import com.example.ui.theme.PearlWhite
-import com.example.ui.theme.RiskRedAccent
 import com.example.ui.theme.SkyTint
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -81,7 +87,39 @@ fun ScanQrPaymentSheet(
     var scannedPayload by remember { mutableStateOf<UpiQrPayload?>(null) }
     var amountDraft by remember { mutableStateOf("") }
     var noteDraft by remember { mutableStateOf("") }
+    var scanErrorText by remember { mutableStateOf<String?>(null) }
     var intentError by remember { mutableStateOf<String?>(null) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val bytes = try {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            } catch (_: Exception) {
+                null
+            }
+
+            if (bytes != null && bytes.isNotEmpty()) {
+                QrImageDecoderHelper.decodeQrFromImageBytes(
+                    bytes = bytes,
+                    onSuccess = { payload ->
+                        scannedPayload = payload
+                        amountDraft = payload.amount
+                        noteDraft = payload.note
+                        scanErrorText = null
+                        intentError = null
+                        onEvaluateSafety(payload.upiId, payload.payeeName, payload.amount, "QR", emptyList())
+                    },
+                    onError = { err ->
+                        scanErrorText = err
+                    }
+                )
+            } else {
+                scanErrorText = "Could not read image file from gallery."
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -119,12 +157,17 @@ fun ScanQrPaymentSheet(
             }
 
             if (scannedPayload == null) {
-                // Step 1: Camera QR Scanner View
+                // Step 1: Camera QR Scanner View & Gallery Option
+                if (!scanErrorText.isNullOrBlank()) {
+                    FriendlyErrorCard(message = scanErrorText!!)
+                }
+
                 UpiQrScannerCard(
                     onQrScanned = { payload ->
                         scannedPayload = payload
                         amountDraft = payload.amount
                         noteDraft = payload.note
+                        scanErrorText = null
                         intentError = null
                         onEvaluateSafety(
                             payload.upiId,
@@ -133,41 +176,37 @@ fun ScanQrPaymentSheet(
                             "QR",
                             emptyList()
                         )
+                    },
+                    onInvalidQrScanned = { raw ->
+                        scanErrorText = "Non-UPI or invalid QR code scanned ($raw). Please scan a valid UPI payment QR code."
                     }
                 )
-            } else {
-                // Step 2: Payment Confirmation & Pay Guard Assessment
-                val payload = scannedPayload!!
-                Text(
-                    text = "Recipient Details",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
 
-                OutlinedTextField(
-                    value = payload.upiId,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Recipient UPI ID", style = MaterialTheme.typography.bodyLarge) },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                OutlinedButton(
+                    onClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .testTag("pick_qr_image_button"),
                     shape = CircleShape,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (payload.payeeName.isNotBlank()) {
-                    OutlinedTextField(
-                        value = payload.payeeName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Recipient Name", style = MaterialTheme.typography.bodyLarge) },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
-                        shape = CircleShape,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    border = BorderStroke(1.2.dp, DeepDuskBlue)
+                ) {
+                    Icon(Icons.Default.Image, contentDescription = null, tint = DeepDuskBlue)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Select QR Image from Gallery", style = MaterialTheme.typography.labelLarge, color = DeepDuskBlue, fontWeight = FontWeight.Bold)
                 }
+            } else {
+                // Step 2: Extracted Payment Details Card & Risk Assessment
+                val payload = scannedPayload!!
+
+                UpiQrResultCard(payload = payload)
+
+                val amountVal = amountDraft.toDoubleOrNull()
+                val isAmountInvalid = amountDraft.isNotBlank() && (amountVal == null || amountVal <= 0.0)
 
                 OutlinedTextField(
                     value = amountDraft,
@@ -175,13 +214,21 @@ fun ScanQrPaymentSheet(
                         amountDraft = input.filter { it.isDigit() || it == '.' }
                         onEvaluateSafety(payload.upiId, payload.payeeName, amountDraft, "QR", emptyList())
                     },
-                    label = { Text("Amount (INR)", style = MaterialTheme.typography.bodyLarge) },
+                    label = {
+                        val amtLabel = if (payload.amount.isBlank()) "Enter Payment Amount (INR) (Not in QR)" else "Payment Amount (INR)"
+                        Text(amtLabel, style = MaterialTheme.typography.bodyLarge)
+                    },
+                    isError = isAmountInvalid,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.titleMedium.copy(color = DeepDuskBlue),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = CircleShape,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("scan_qr_amount_input")
                 )
+
+                if (isAmountInvalid) {
+                    FriendlyErrorCard(message = "Invalid payment amount '$amountDraft'. Please enter a valid positive numeric amount.")
+                }
 
                 // Pay Guard Risk Result Card
                 when (payGuardState) {
@@ -204,7 +251,9 @@ fun ScanQrPaymentSheet(
                             strings = strings,
                             isSpeaking = false,
                             onSpeak = {},
-                            onStopSpeak = {}
+                            onStopSpeak = {},
+                            mlApplicable = result.mlApplicable,
+                            mlProbability = result.mlProbability
                         )
                     }
                     else -> Unit
@@ -226,6 +275,7 @@ fun ScanQrPaymentSheet(
                             onError = { err -> intentError = err }
                         )
                     },
+                    enabled = amountDraft.isNotBlank() && !isAmountInvalid,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 58.dp)
@@ -236,7 +286,7 @@ fun ScanQrPaymentSheet(
                     Icon(Icons.Default.Shield, contentDescription = null, tint = OnPrimaryWhite, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Pay via UPI App (GPay / PhonePe / Paytm)",
+                        text = "Check Safety & Pay via UPI App",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = OnPrimaryWhite
@@ -246,11 +296,13 @@ fun ScanQrPaymentSheet(
                 OutlinedButton(
                     onClick = {
                         scannedPayload = null
+                        scanErrorText = null
                         onResetAssessment()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp),
+                        .heightIn(min = 52.dp)
+                        .testTag("scan_another_qr_button"),
                     shape = CircleShape,
                     border = BorderStroke(1.2.dp, DeepDuskBlue)
                 ) {
@@ -259,6 +311,144 @@ fun ScanQrPaymentSheet(
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+/**
+ * Dedicated Extracted UPI QR Details Card
+ */
+@Composable
+fun UpiQrResultCard(
+    payload: UpiQrPayload,
+    modifier: Modifier = Modifier
+) {
+    var showRawData by remember { mutableStateOf(false) }
+
+    GlassSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = DeepDuskBlue,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = "UPI Payment QR Decoded",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            val currencyDisplay = if (payload.currencySuppliedInQr) {
+                payload.currency
+            } else {
+                "INR (Defaulted — not specified in QR)"
+            }
+
+            // Extracted Details Table
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                QrDetailRow(label = "Payee Name", value = payload.payeeName.ifBlank { "Not provided in QR" })
+                QrDetailRow(label = "Payee UPI ID", value = payload.upiId)
+                if (payload.amount.isNotBlank()) {
+                    QrDetailRow(label = "Amount in QR", value = "₹${payload.amount}")
+                }
+                QrDetailRow(label = "Currency", value = currencyDisplay)
+                QrDetailRow(label = "Merchant Category (MCC)", value = payload.merchantCategoryCode.ifBlank { "Not provided in QR" })
+                QrDetailRow(label = "Transaction Ref (tr)", value = payload.transactionRef.ifBlank { "Not provided in QR" })
+                QrDetailRow(label = "Transaction Note (tn)", value = payload.note.ifBlank { "Not provided in QR" })
+                QrDetailRow(label = "Payment Mode", value = payload.paymentMode.ifBlank { "Not provided in QR" })
+                QrDetailRow(label = "Org ID", value = payload.orgId.ifBlank { "Not provided in QR" })
+            }
+
+            // Disclaimer
+            Text(
+                text = "Notice: Payee name and Merchant Category Code are supplied by the QR code creator and are not bank-verified.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+
+            // Expandable Raw QR Data Section
+            Surface(
+                onClick = { showRawData = !showRawData },
+                shape = RoundedCornerShape(12.dp),
+                color = SkyTint,
+                modifier = Modifier.fillMaxWidth().testTag("toggle_raw_qr_data_button")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(Icons.Default.Code, contentDescription = null, tint = DeepDuskBlue, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = "View raw QR data",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = DeepDuskBlue,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Icon(
+                        imageVector = if (showRawData) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = DeepDuskBlue
+                    )
+                }
+            }
+
+            if (showRawData) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = PearlWhite,
+                    border = BorderStroke(1.dp, GlassBorderColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = payload.rawUri,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextPrimary,
+                        modifier = Modifier.padding(12.dp).testTag("raw_qr_payload_text")
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QrDetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
+            modifier = Modifier.weight(0.45f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextPrimary,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(0.55f)
+        )
     }
 }
 
@@ -393,7 +583,9 @@ fun MobilePaymentSheet(
                         strings = strings,
                         isSpeaking = false,
                         onSpeak = {},
-                        onStopSpeak = {}
+                        onStopSpeak = {},
+                        mlApplicable = result.mlApplicable,
+                        mlProbability = result.mlProbability
                     )
                 }
                 else -> Unit
@@ -581,7 +773,9 @@ fun BankPaymentSheet(
                         strings = strings,
                         isSpeaking = false,
                         onSpeak = {},
-                        onStopSpeak = {}
+                        onStopSpeak = {},
+                        mlApplicable = result.mlApplicable,
+                        mlProbability = result.mlProbability
                     )
                 }
                 else -> Unit

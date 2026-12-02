@@ -81,7 +81,8 @@ data class RemoteRiskRequest(
     @Json(name = "payee_name") val payeeName: String,
     @Json(name = "amount_inr") val amountInr: Double,
     @Json(name = "input_mode") val inputMode: String,
-    @Json(name = "pressure_flags") val pressureFlags: List<String>
+    @Json(name = "pressure_flags") val pressureFlags: List<String>,
+    @Json(name = "scan_timestamp") val scanTimestamp: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -92,7 +93,9 @@ data class RemoteRiskResponse(
     @Json(name = "unreported_payee") val unreportedPayee: Boolean,
     @Json(name = "reasons") val reasons: List<String>,
     @Json(name = "guidance") val guidance: String,
-    @Json(name = "model_version") val modelVersion: String
+    @Json(name = "model_version") val modelVersion: String,
+    @Json(name = "ml_applicable") val mlApplicable: Boolean? = false,
+    @Json(name = "ml_probability") val mlProbability: Float? = null
 )
 
 @JsonClass(generateAdapter = true)

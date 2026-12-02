@@ -1,6 +1,5 @@
 package com.example.domain.risk
 
-import android.net.Uri
 import com.example.domain.model.PayGuardAssessment
 import com.example.domain.model.PressureFlag
 import com.example.domain.model.RiskLevel
@@ -30,18 +29,48 @@ object FraudRiskEngine {
     fun parseUpiQr(rawValue: String): UpiQrPayload? {
         val trimmed = rawValue.trim()
         if (!trimmed.lowercase().startsWith("upi://")) return null
-        val uri = try {
-            Uri.parse(trimmed)
-        } catch (_: Exception) {
-            return null
+
+        val questionMarkIndex = trimmed.indexOf('?')
+        if (questionMarkIndex == -1) return null
+
+        val queryString = trimmed.substring(questionMarkIndex + 1)
+        if (queryString.isBlank()) return null
+
+        val params = mutableMapOf<String, String>()
+        queryString.split("&").forEach { pair ->
+            val parts = pair.split("=", limit = 2)
+            if (parts.size == 2) {
+                val key = parts[0].trim().lowercase()
+                val rawVal = parts[1].trim()
+                val decodedVal = try {
+                    java.net.URLDecoder.decode(rawVal, "UTF-8")
+                } catch (_: Exception) {
+                    rawVal
+                }
+                params[key] = decodedVal
+            }
         }
-        val pa = uri.getQueryParameter("pa")?.trim().orEmpty()
+
+        val pa = params["pa"]?.trim().orEmpty()
         if (pa.isBlank()) return null
+
+        val rawCu = params["cu"]?.trim().orEmpty()
+        val currencySupplied = rawCu.isNotBlank()
+        val currencyVal = if (currencySupplied) rawCu.uppercase() else "INR"
+
         return UpiQrPayload(
             upiId = pa,
-            payeeName = uri.getQueryParameter("pn")?.trim().orEmpty(),
-            amount = uri.getQueryParameter("am")?.trim().orEmpty(),
-            note = uri.getQueryParameter("tn")?.trim().orEmpty(),
+            payeeName = params["pn"]?.trim().orEmpty(),
+            amount = params["am"]?.trim().orEmpty(),
+            currency = currencyVal,
+            currencySuppliedInQr = currencySupplied,
+            merchantCategoryCode = params["mc"]?.trim().orEmpty(),
+            transactionRef = params["tr"]?.trim().orEmpty(),
+            note = params["tn"]?.trim().orEmpty(),
+            paymentMode = params["mode"]?.trim().orEmpty(),
+            orgId = params["orgid"]?.trim().orEmpty(),
+            sign = params["sign"]?.trim().orEmpty(),
+            url = params["url"]?.trim().orEmpty(),
             rawUri = trimmed
         )
     }

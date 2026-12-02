@@ -67,7 +67,8 @@ import java.util.concurrent.Executors
 @Composable
 fun UpiQrScannerCard(
     onQrScanned: (UpiQrPayload) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onInvalidQrScanned: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -188,10 +189,12 @@ fun UpiQrScannerCard(
                                     scanner = scanner,
                                     onDecoded = { raw ->
                                         if (raw != lastDecodedUri) {
+                                            lastDecodedUri = raw
                                             val parsed = FraudRiskEngine.parseUpiQr(raw)
                                             if (parsed != null) {
-                                                lastDecodedUri = raw
                                                 onQrScanned(parsed)
+                                            } else if (onInvalidQrScanned != null) {
+                                                onInvalidQrScanned(raw)
                                             }
                                         }
                                     }

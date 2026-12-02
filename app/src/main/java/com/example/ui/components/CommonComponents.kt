@@ -184,7 +184,9 @@ fun RiskVerdictCard(
     isSpeaking: Boolean,
     onSpeak: (String) -> Unit,
     onStopSpeak: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    mlApplicable: Boolean? = null,
+    mlProbability: Float? = null
 ) {
     val (bg, fg, border, icon) = when (riskLevel) {
         RiskLevel.RED -> Quadruple(RiskRedContainer, RiskRedOnContainer, RiskRedAccent, Icons.Default.Dangerous)
@@ -237,6 +239,26 @@ fun RiskVerdictCard(
                             color = fg.copy(alpha = 0.85f)
                         )
                     }
+                }
+            }
+
+            if (mlApplicable != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = PureWhite.copy(alpha = 0.90f)
+                ) {
+                    val statusText = if (mlApplicable) {
+                        "Transaction model assessed"
+                    } else {
+                        "Transaction model unavailable (Rules & Community Database active)"
+                    }
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = fg,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
                 }
             }
 

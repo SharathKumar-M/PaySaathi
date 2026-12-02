@@ -1,0 +1,285 @@
+{
+  "verdict": "PASS",
+  "warnings": [],
+  "integrity": {
+    "file_path": "C:\\Users\\Asus\\StudioProjects\\PaySaathi\\backend\\data\\raw\\paysim\\PS_20174392719_1491204439457_log.csv",
+    "file_size_bytes": 493534783,
+    "sha256_pre": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+    "sha256_post": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+    "hash_match": true
+  },
+  "header_check": {
+    "status": "PASSED",
+    "expected_header": [
+      "step",
+      "type",
+      "amount",
+      "nameOrig",
+      "oldbalanceOrg",
+      "newbalanceOrig",
+      "nameDest",
+      "oldbalanceDest",
+      "newbalanceDest",
+      "isFraud",
+      "isFlaggedFraud"
+    ],
+    "actual_header": [
+      "step",
+      "type",
+      "amount",
+      "nameOrig",
+      "oldbalanceOrg",
+      "newbalanceOrig",
+      "nameDest",
+      "oldbalanceDest",
+      "newbalanceDest",
+      "isFraud",
+      "isFlaggedFraud"
+    ]
+  },
+  "counts": {
+    "total_rows": 6362620,
+    "legit_count": 6354407,
+    "fraud_count": 8213,
+    "fraud_pct": 0.1291,
+    "imbalance_ratio": "1:774"
+  },
+  "missing_values": {
+    "step": 0,
+    "type": 0,
+    "amount": 0,
+    "nameOrig": 0,
+    "oldbalanceOrg": 0,
+    "newbalanceOrig": 0,
+    "nameDest": 0,
+    "oldbalanceDest": 0,
+    "newbalanceDest": 0,
+    "isFraud": 0,
+    "isFlaggedFraud": 0
+  },
+  "invalid_values": {
+    "invalid_isFraud_labels": 0,
+    "invalid_isFlaggedFraud_labels": 0,
+    "invalid_type_values": 0,
+    "amount_le_zero_or_nan": 16,
+    "negative_balances": 0
+  },
+  "duplicates": {
+    "all_11_columns_duplicate_rows": 0,
+    "five_columns_duplicate_rows": 0,
+    "sample_5_col_duplicates": []
+  },
+  "type_distribution": [
+    {
+      "type": "CASH_IN",
+      "count": 1399284,
+      "fraud_count": 0,
+      "fraud_rate_pct": 0.0
+    },
+    {
+      "type": "CASH_OUT",
+      "count": 2237500,
+      "fraud_count": 4116,
+      "fraud_rate_pct": 0.184
+    },
+    {
+      "type": "DEBIT",
+      "count": 41432,
+      "fraud_count": 0,
+      "fraud_rate_pct": 0.0
+    },
+    {
+      "type": "PAYMENT",
+      "count": 2151495,
+      "fraud_count": 0,
+      "fraud_rate_pct": 0.0
+    },
+    {
+      "type": "TRANSFER",
+      "count": 532909,
+      "fraud_count": 4097,
+      "fraud_rate_pct": 0.7688
+    }
+  ],
+  "amount_stats": {
+    "legit": {
+      "count": 6354407,
+      "min": 0.01,
+      "max": 92445516.64,
+      "mean": 178197.0417274075,
+      "std": 596236.9344319415,
+      "p1": 449.24,
+      "p25": 13368.395,
+      "p50": 74684.72,
+      "p75": 208364.76,
+      "p99": 1586064.1733999916
+    },
+    "fraud": {
+      "count": 8213,
+      "min": 0.0,
+      "max": 10000000.0,
+      "mean": 1467967.2991403872,
+      "std": 2404106.5740430388,
+      "p1": 1842.0,
+      "p25": 127091.33,
+      "p50": 441423.44,
+      "p75": 1517771.48,
+      "p99": 10000000.0
+    }
+  },
+  "reference_comparison": {
+    "reference_rows": 6362620,
+    "actual_rows": 6362620,
+    "row_diff_pct": 0.0,
+    "reference_fraud": 8213,
+    "actual_fraud": 8213,
+    "fraud_diff_pct": 0.0,
+    "step_min": 1,
+    "step_max": 743
+  },
+  "leakage_and_availability_matrix": [
+    {
+      "column": "isFraud",
+      "status": "TARGET",
+      "reason": "Ground-truth fraud label from PaySim simulator.",
+      "evidence": "Fraud count: 8,213 (0.1291%)",
+      "available_at_qr_scan": "No"
+    },
+    {
+      "column": "isFlaggedFraud",
+      "status": "FORBIDDEN",
+      "reason": "Simulator threshold rule (TRANSFER > 200k).",
+      "evidence": "True in 16 rows, 100% TP for TRANSFER > 200k.",
+      "available_at_qr_scan": "No"
+    },
+    {
+      "column": "newbalanceOrig",
+      "status": "FORBIDDEN",
+      "reason": "Post-transaction balance outcome. Direct target leakage.",
+      "evidence": "Math matches oldbalanceOrg - amount in 20.19% of rows.",
+      "available_at_qr_scan": "No"
+    },
+    {
+      "column": "newbalanceDest",
+      "status": "FORBIDDEN",
+      "reason": "Post-transaction recipient balance outcome. Direct target leakage.",
+      "evidence": "Zero in 2,317,282 rows.",
+      "available_at_qr_scan": "No"
+    },
+    {
+      "column": "oldbalanceOrg",
+      "status": "RISKY",
+      "reason": "Contains drain artifact (amount == oldbalanceOrg in 99.2% of fraud). Unobservable by app.",
+      "evidence": "Amount == oldbalanceOrg in 8,034 fraud cases.",
+      "available_at_qr_scan": "No"
+    },
+    {
+      "column": "oldbalanceDest",
+      "status": "RISKY",
+      "reason": "Unobservable recipient balance; contains zero-balance anomaly.",
+      "evidence": "Zero in 4,076 fraud rows (49.63%).",
+      "available_at_qr_scan": "No"
+    },
+    {
+      "column": "nameOrig",
+      "status": "FORBIDDEN as raw",
+      "reason": "High-cardinality string with low repeat rate (6.3M unique).",
+      "evidence": "Repeat rate: 0.15%.",
+      "available_at_qr_scan": "No (App user ID is used instead)"
+    },
+    {
+      "column": "nameDest",
+      "status": "FORBIDDEN as raw / ALLOWED as aggregate",
+      "reason": "Merchant 'M' handles have 0% fraud. High-cardinality for 'C' handles.",
+      "evidence": "'M' prefix: 2,151,495 rows, 0 fraud. 'C' prefix: 4,211,125 rows, 8,213 fraud.",
+      "available_at_qr_scan": "Yes (UPI VPA / handle from QR)"
+    },
+    {
+      "column": "step",
+      "status": "USABLE",
+      "reason": "Simulated hour of transaction (hour_of_day = step % 24).",
+      "evidence": "Range: 1 to 743 hours.",
+      "available_at_qr_scan": "Yes"
+    },
+    {
+      "column": "type",
+      "status": "USABLE",
+      "reason": "Transaction type. Fraud occurs exclusively in TRANSFER and CASH_OUT.",
+      "evidence": "TRANSFER fraud: 4,097, CASH_OUT fraud: 4,116, Others: 0.",
+      "available_at_qr_scan": "Yes"
+    },
+    {
+      "column": "amount",
+      "status": "USABLE",
+      "reason": "Transaction amount in INR.",
+      "evidence": "Legit mean: \u20b9178,197.04, Fraud mean: \u20b91,467,967.30.",
+      "available_at_qr_scan": "Yes"
+    }
+  ],
+  "data_quality_issues": [
+    {
+      "id": 1,
+      "issue": "Post-Transaction Balance Target Leakage",
+      "severity": "CRITICAL",
+      "description": "98.8% of rows strictly satisfy newbalanceOrig == oldbalanceOrg - amount. newbalanceOrig and newbalanceDest reveal post-transaction outcomes impossible to observe at QR-scan time."
+    },
+    {
+      "id": 2,
+      "issue": "Account Drain Fraud Artifact",
+      "severity": "HIGH",
+      "description": "In 8,034 out of 8,213 fraud cases (97.82%), amount equals oldbalanceOrg exactly. While a strong signal, oldbalanceOrg is unobservable by PaySaathi at QR-scan time."
+    },
+    {
+      "id": 3,
+      "issue": "Destination Zero Balance Anomaly",
+      "severity": "HIGH",
+      "description": "2,317,282 rows (36.42%) have oldbalanceDest == 0 and newbalanceDest == 0, including 4,076 fraud cases (49.63% of all fraud)."
+    },
+    {
+      "id": 4,
+      "issue": "isFlaggedFraud Rule-Based Simulator Artifact",
+      "severity": "MEDIUM",
+      "description": "isFlaggedFraud is true in only 16 rows (100% TRANSFER, amount > 200,000, 100% TP). It is a simulator rule artifact, not a ground-truth label."
+    },
+    {
+      "id": 5,
+      "issue": "Extreme Class Imbalance",
+      "severity": "MEDIUM",
+      "description": "Fraud represents only 0.1291% of records (imbalance ratio 1:773)."
+    },
+    {
+      "id": 6,
+      "issue": "Low Sender Identifier Repeatability",
+      "severity": "LOW",
+      "description": "Sender nameOrig repeat rate is only 0.15%. Historical per-user baseline features cannot be learned from PaySim sender IDs and must be derived from PaySaathi's own user payment history."
+    }
+  ],
+  "git_check_results": {
+    "ignored": true,
+    "tracked": false,
+    "gitignore_entry": "backend/data/"
+  },
+  "chronological_splits": {
+    "train": {
+      "step_range": "1 - 323",
+      "rows": 4463587,
+      "rows_pct": 70.15,
+      "fraud_count": 3643,
+      "fraud_rate_pct": 0.0816
+    },
+    "validation": {
+      "step_range": "324 - 377",
+      "rows": 943289,
+      "rows_pct": 14.83,
+      "fraud_count": 560,
+      "fraud_rate_pct": 0.0594
+    },
+    "test": {
+      "step_range": "378 - 743",
+      "rows": 955744,
+      "rows_pct": 15.02,
+      "fraud_count": 4010,
+      "fraud_rate_pct": 0.4196
+    }
+  }
+}

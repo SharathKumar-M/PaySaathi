@@ -42,4 +42,7 @@ __pycache__/
 # Build outputs
 **/build/
 
+# Large datasets
+backend/data/
+
 .idea/

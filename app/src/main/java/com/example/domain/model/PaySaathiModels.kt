@@ -134,9 +134,17 @@ data class ScamReputationRecord(
 
 data class UpiQrPayload(
     val upiId: String,
-    val payeeName: String,
-    val amount: String,
-    val note: String,
+    val payeeName: String = "",
+    val amount: String = "",
+    val currency: String = "INR",
+    val currencySuppliedInQr: Boolean = false,
+    val merchantCategoryCode: String = "",
+    val transactionRef: String = "",
+    val note: String = "",
+    val paymentMode: String = "",
+    val orgId: String = "",
+    val sign: String = "",
+    val url: String = "",
     val rawUri: String
 )
 
@@ -152,7 +160,9 @@ data class PayGuardAssessment(
     val communityReports: Long,
     val unreportedPayee: Boolean,
     val recommendedGuidance: String,
-    val sourceEngine: String
+    val sourceEngine: String,
+    val mlApplicable: Boolean = false,
+    val mlProbability: Float? = null
 )
 
 data class MessageExplanationResult(

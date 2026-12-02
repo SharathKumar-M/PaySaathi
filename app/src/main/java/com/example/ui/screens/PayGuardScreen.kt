@@ -425,7 +425,9 @@ fun PayGuardScreen(
                                     strings = strings,
                                     isSpeaking = isSpeaking,
                                     onSpeak = onSpeak,
-                                    onStopSpeak = onStopSpeak
+                                    onStopSpeak = onStopSpeak,
+                                    mlApplicable = result.mlApplicable,
+                                    mlProbability = result.mlProbability
                                 )
 
                                 OutlinedButton(
