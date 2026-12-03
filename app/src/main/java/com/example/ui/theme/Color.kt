@@ -3,79 +3,92 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * "DUSK GLASS" Theme Color Tokens - Senior Accessibility First
- * NO BLACK (#000000 / Color.Black) ANYWHERE.
+ * PaySaathi "Soft Glass Luxury" Senior Fintech Brand Palette
+ * STRICT ACCESSIBILITY RULE: NO BLACK (#000000 / Color.Black) ANYWHERE.
  */
 
-// Specified Primary Palette Tokens
-val DeepDuskBlue = Color(0xFF25496E)       // Primary (replaces black)
-val PrimaryPressed = Color(0xFF1D3A59)      // Primary pressed
-val OnPrimaryWhite = Color(0xFFFFFFFF)      // White text/icons
-val TextPrimary = Color(0xFF27415F)         // Strong contrast text on glass (WCAG AAA)
-val TextSecondary = Color(0xFF4A5F7A)       // Secondary contrast text
-val AccentGlow = Color(0xFFF4A98A)          // Peach accent glow (decor only)
+// Brand Primary Tokens
+val DeepTeal = Color(0xFF0F766E)           // Primary Brand Teal
+val LightTealTint = Color(0xFFCCFBF1)      // Primary Light Tint
+val PrimaryPressed = Color(0xFF0D645E)     // Primary Pressed State
+val OnPrimaryWhite = Color(0xFFFFFFFF)     // White text/icons
 
-// Soft Tints for Icon Circles & Selection Pills
-val SkyTint = Color(0xFFDCE8F4)             // Sky blue icon background
-val PeachTint = Color(0xFFFBE3D6)           // Peach icon background
+// Brand Text Tokens
+val DeepNavy = Color(0xFF1E293B)            // Primary Text (AAA Contrast)
+val SecondarySlate = Color(0xFF475569)      // Secondary Text
 
-// Status Indicators (Clear, readable, with icon + label)
-val SuccessGreen = Color(0xFF2E7D4F)        // Success state
-val SuccessGreenContainer = Color(0xFFE5EFE7)
-val WarningAmber = Color(0xFFB26A00)        // Warning state
-val WarningAmberContainer = Color(0xFFF7F1E8)
-val DangerRed = Color(0xFFB3402F)           // Danger state
-val DangerRedContainer = Color(0xFFF8EBEA)
-val DangerRedOnContainer = Color(0xFF4F221E)
+// Brand Background & Surface Tokens
+val WarmOffWhite = Color(0xFFF8FAFC)        // Screen Background
+val PureWhite = Color(0xFFFFFFFF)           // Card Surface
+val GlassPanelFill = Color(0xF2FFFFFF)      // Frosted Card Surface
+val GlassPanelFallback = Color(0xEEFFFFFF)  // Fallback opaque
+val GlassBorderTop = Color(0x600F766E)       // Top border
+val GlassBorderColor = Color(0x300F766E)     // Soft Teal Border
 
-// Background Sky-to-Cream Gradient Colors
-val SkyBlueTop = Color(0xFF9DBEDD)
-val LavenderMid1 = Color(0xFFCDBFE0)
-val PeachMid2 = Color(0xFFF4CDB8)
-val CreamBottom = Color(0xFFFCEBDD)
+// Status & Verdict Tokens (Light Tint + Strong Text + Icon)
+val VerdictSafeGreen = Color(0xFF15803D)
+val VerdictSafeContainer = Color(0xFFDCFCE7)
 
-// Glow Blob Decor Tints
-val GlowPeachBlob = Color(0xFFF6B9A0)
+val VerdictCautionAmber = Color(0xFFB45309)
+val VerdictCautionContainer = Color(0xFFFEF3C7)
+
+val VerdictDangerRed = Color(0xFFB91C1C)
+val VerdictDangerContainer = Color(0xFFFEE2E2)
+
+// Soft Shadow Tint (NO BLACK SHADOWS)
+val SoftDuskShadow = Color(0x200F766E)
+
+// Gradient & Background Tokens
+val SkyBlueTop = Color(0xFFE2F1F0)
+val LavenderMid1 = Color(0xFFE6F3F2)
+val PeachMid2 = Color(0xFFF1F7F6)
+val CreamBottom = WarmOffWhite
+val GlowPeachBlob = Color(0xFFCCFBF1)
 val GlowWhiteBlob = Color(0xFFFFFFFF)
+val AccentGlow = Color(0xFF0F766E)
 
-// Soft Glass Panel & Border Tokens
-val GlassPanelFill = Color(0xDCFAF7F2)       // White alpha ~0.86 frosted fill
-val GlassPanelFallback = Color(0xEEFAF7F2)   // Fallback opaque pearl white
-val GlassBorderTop = Color(0x90FFFFFF)       // Brighter top border
-val GlassBorderColor = Color(0x60FFFFFF)      // Soft white border
+// Backward Compatibility Aliases for App Theme
+val DeepDuskBlue = DeepTeal
+val TextPrimary = DeepNavy
+val TextSecondary = SecondarySlate
+val SkyTint = LightTealTint
+val PeachTint = Color(0xFFFEF3C7)
+val PearlWhite = WarmOffWhite
 
-// Blue-Grey Soft Shadow Tint (NO BLACK SHADOWS)
-val SoftDuskShadow = Color(0x285C6F8F)
+val SuccessGreen = VerdictSafeGreen
+val SuccessGreenContainer = VerdictSafeContainer
+val WarningAmber = VerdictCautionAmber
+val WarningAmberContainer = VerdictCautionContainer
+val DangerRed = VerdictDangerRed
+val DangerRedContainer = VerdictDangerContainer
+val DangerRedOnContainer = VerdictDangerRed
 
-// Backward Compatible Mappings
-val ForestGreen = DeepDuskBlue
-val DeepForestGreen = TextPrimary
-val WarmCream = CreamBottom
-val WarmCreamElevated = Color(0xFFFAF7F2)
-val SoftSage = SkyTint
-val SoftSageMuted = TextSecondary
-val WarmGold = AccentGlow
-val WarmGoldDeep = DeepDuskBlue
-val WarmGoldSurface = PeachTint
-val PureWhite = OnPrimaryWhite
-val InkDark = TextPrimary
-val InkMuted = TextSecondary
-val SoftOutline = SkyTint
-val PearlWhite = Color(0xFFFAF7F2)
-val Sand = SkyTint
-val Taupe = TextSecondary
-val CharcoalAction = DeepDuskBlue
-val SoftGreen = SuccessGreen
-val SoftRed = DangerRed
+val RiskGreenContainer = VerdictSafeContainer
+val RiskGreenOnContainer = VerdictSafeGreen
+val RiskGreenAccent = VerdictSafeGreen
 
-val RiskGreenContainer = SuccessGreenContainer
-val RiskGreenOnContainer = SuccessGreen
-val RiskGreenAccent = SuccessGreen
+val RiskAmberContainer = VerdictCautionContainer
+val RiskAmberOnContainer = VerdictCautionAmber
+val RiskAmberAccent = VerdictCautionAmber
 
-val RiskAmberContainer = WarningAmberContainer
-val RiskAmberOnContainer = WarningAmber
-val RiskAmberAccent = WarningAmber
+val RiskRedContainer = VerdictDangerContainer
+val RiskRedOnContainer = VerdictDangerRed
+val RiskRedAccent = VerdictDangerRed
 
-val RiskRedContainer = DangerRedContainer
-val RiskRedOnContainer = DangerRed
-val RiskRedAccent = DangerRed
+val ForestGreen = DeepTeal
+val DeepForestGreen = DeepNavy
+val WarmCream = WarmOffWhite
+val WarmCreamElevated = PureWhite
+val SoftSage = LightTealTint
+val SoftSageMuted = SecondarySlate
+val WarmGold = VerdictCautionAmber
+val WarmGoldDeep = DeepTeal
+val WarmGoldSurface = VerdictCautionContainer
+val InkDark = DeepNavy
+val InkMuted = SecondarySlate
+val SoftOutline = GlassBorderColor
+val Sand = LightTealTint
+val Taupe = SecondarySlate
+val CharcoalAction = DeepTeal
+val SoftGreen = VerdictSafeGreen
+val SoftRed = VerdictDangerRed

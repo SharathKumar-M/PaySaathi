@@ -226,6 +226,74 @@ object ScamGymCatalog {
                     safeChoice = false
                 )
             )
+        ),
+        ScamGymScenario(
+            id = "gym_hard_neg_bill_06",
+            categoryCode = "HARD_NEGATIVE_BILL",
+            channel = "Official App Practice",
+            titleEn = "Paying Monthly Electricity Bill on Official App",
+            titleHi = "आधिकारिक ऐप पर मासिक बिजली बिल का भुगतान",
+            titleKn = "ಅಧಿಕೃತ ಆ್ಯಪ್‌ನಲ್ಲಿ ಮಾಸಿಕ ವಿದ್ಯುತ್ ಬಿಲ್ ಪಾವತಿ",
+            promptEn = "[PRACTICE] You open your official electricity app (e.g. BESCOM / Tata Power) to pay your verified monthly bill of ₹850. The app displays your registered account number and exact bill amount.",
+            promptHi = "[अभ्यास] आप अपना ₹850 का मासिक बिल भरने के लिए अपना आधिकारिक बिजली ऐप खोलते हैं। ऐप में आपका पंजीकृत खाता नंबर और सटीक बिल राशि दिखाई देती है।",
+            promptKn = "[ಅಭ್ಯಾಸ] ನಿಮ್ಮ ₹850 ರ ಮಾಸಿಕ ಬಿಲ್ ಪಾವತಿಸಲು ನಿಮ್ಮ ಅಧಿಕೃತ ವಿದ್ಯುತ್ ಆ್ಯಪ್ ತೆರೆಯುತ್ತೀರಿ. ಆ್ಯಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಂದಾಯಿತ ಖಾತೆ ಸಂಖ್ಯೆ ಮತ್ತು ಸರಿಯಾದ ಬಿಲ್ ಮೊತ್ತ ಕಾಣಿಸುತ್ತದೆ.",
+            cluesEn = listOf(
+                "You initiated the payment inside your official electricity app.",
+                "Your consumer account number and exact bill amount match your physical bill receipt."
+            ),
+            coachingEn = "Safe payment! Paying an expected bill inside an official app with matching account details is safe and legitimate.",
+            coachingHi = "सुरक्षित भुगतान! आधिकारिक ऐप के भीतर सही खाता नंबर और बिल राशि के साथ भुगतान करना बिल्कुल सुरक्षित है।",
+            coachingKn = "ಸುರಕ್ಷಿತ ಪಾವತಿ! ಅಧಿಕೃತ ಆ್ಯಪ್‌ನಲ್ಲಿ ಸರಿಯಾದ ಖಾತೆ ವಿವರಗಳೊಂದಿಗೆ ಬಿಲ್ ಪಾವತಿಸುವುದು ಸುರಕ್ಷಿತವಾಗಿದೆ.",
+            choices = listOf(
+                ScamGymChoice(
+                    id = "PAY_VERIFIED_BILL",
+                    labelEn = "Proceed to pay ₹850 inside official app after checking bill amount",
+                    labelHi = "बिल राशि जाँचने के बाद आधिकारिक ऐप में ₹850 का भुगतान करें",
+                    labelKn = "ಬಿಲ್ ಮೊತ್ತ ಪರಿಶೀಲಿಸಿದ ನಂತರ ಅಧಿಕೃತ ಆ್ಯಪ್‌ನಲ್ಲಿ ₹850 ಪಾವತಿಸಿ",
+                    safeChoice = true
+                ),
+                ScamGymChoice(
+                    id = "PANIC_REFUSE_PAY",
+                    labelEn = "Panic and refuse to pay my electricity bill anywhere",
+                    labelHi = "घबरा जाएँ और अपना बिजली बिल भरने से मना कर दें",
+                    labelKn = "ಗಾಬರಿಯಾಗಿ ವಿದ್ಯುತ್ ಬಿಲ್ ಪಾವತಿಸಲು ನಿರಾಕರಿಸಿ",
+                    safeChoice = false
+                )
+            )
+        ),
+        ScamGymScenario(
+            id = "gym_hard_neg_grocery_07",
+            categoryCode = "HARD_NEGATIVE_GROCERY",
+            channel = "In-Store QR Practice",
+            titleEn = "Paying Your Local Neighborhood Store",
+            titleHi = "अपनी स्थानीय किराना दुकान पर भुगतान",
+            titleKn = "ನಿಮ್ಮ ಸ್ಥಳೀಯ ಕಿರಾಣಿ ಅಂಗಡಿಯಲ್ಲಿ ಪಾವತಿ",
+            promptEn = "[PRACTICE] You buy ₹120 of fresh vegetables at your neighborhood grocery shop where you shop every week. You scan the merchant QR code printed on the counter stand.",
+            promptHi = "[अभ्यास] आप अपनी जानी-पहचानी किराना दुकान से ₹120 की सब्जियाँ खरीदते हैं। आप काउंटर पर लगे दुकानदार के UPI QR कोड को स्कैन करते हैं।",
+            promptKn = "[ಅಭ್ಯಾಸ] ನೀವು ಪ್ರತೀವಾರ ಹೋಗುವ ಸ್ಥಳೀಯ ಕಿರಾಣಿ ಅಂಗಡಿಯಲ್ಲಿ ₹120 ರ ತರಕಾರಿ ಖರೀದಿಸಿ, ಕೌಂಟರ್‌ನಲ್ಲಿರುವ ಅಂಗಡಿಯವರ UPI QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡುತ್ತೀರಿ.",
+            cluesEn = listOf(
+                "You are physically present in the store in front of the trusted merchant.",
+                "You scanned the QR code yourself for the exact bill amount."
+            ),
+            coachingEn = "Safe payment! Scanning a merchant QR code in person at a shop you trust is a normal, secure daily payment.",
+            coachingHi = "सुरक्षित भुगतान! अपनी जानी-पहचानी दुकान पर खुद QR स्कैन करके भुगतान करना सामान्य और सुरक्षित है।",
+            coachingKn = "ಸುರಕ್ಷಿತ ಪಾವತಿ! ನೀವು ನಂಬುವ ಅಂಗಡಿಯಲ್ಲಿ ನೇರವಾಗಿ QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಪಾವತಿಸುವುದು ಸುರಕ್ಷಿತವಾಗಿದೆ.",
+            choices = listOf(
+                ScamGymChoice(
+                    id = "PAY_LOCAL_STORE",
+                    labelEn = "Confirm store name, enter ₹120 amount, and pay safely",
+                    labelHi = "दुकान का नाम जाँचें, ₹120 डालें और सुरक्षित भुगतान करें",
+                    labelKn = "ಅಂಗಡಿ ಹೆಸರು ಪರಿಶೀಲಿಸಿ ₹120 ಹಾಕಿ ಸುರಕ್ಷಿತವಾಗಿ ಪಾವತಿಸಿ",
+                    safeChoice = true
+                ),
+                ScamGymChoice(
+                    id = "SUSPECT_EVERY_MERCHANT",
+                    labelEn = "Refuse to pay for the groceries thinking every QR code is a scam",
+                    labelHi = "हर QR कोड को धोखाधड़ी मानकर सब्जियों के पैसे देने से मना करें",
+                    labelKn = "ಎಲ್ಲಾ QR ಕೋಡ್ ಮೋಸ ಎಂದು ಭಾವಿಸಿ ತರಕಾರಿ ಹಣ ಪಾವತಿಸಲು ನಿರಾಕರಿಸಿ",
+                    safeChoice = false
+                )
+            )
         )
     )
 }
