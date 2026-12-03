@@ -1,0 +1,110 @@
+[
+  {
+    "HardNegative_ID": "HN001",
+    "Scenario_Name": "Known grocery merchant QR",
+    "Scenario_Description": "User scans expected merchant QR for bill amount; payee name and amount match receipt.",
+    "Key_Conditions": "No pressure, amount matches bill, recipient is expected.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "No automatic fraud label; continue with normal risk checks.",
+    "Caution": "Merchant identity and QR-supplied name still require user verification."
+  },
+  {
+    "HardNegative_ID": "HN002",
+    "Scenario_Name": "First payment to a new friend",
+    "Scenario_Description": "User sends a small amount to a friend whose UPI ID has not appeared in PaySaathi checks before.",
+    "Key_Conditions": "New recipient only; no urgency, no suspicious message, known identity verified out-of-band.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "First-time status alone should not trigger RED.",
+    "Caution": "First-time means not previously seen by PaySaathi, not bank-verified."
+  },
+  {
+    "HardNegative_ID": "HN003",
+    "Scenario_Name": "Large hospital payment",
+    "Scenario_Description": "User makes an unusually large hospital payment to a verified hospital payment channel.",
+    "Key_Conditions": "High amount with plausible emergency and independently checked recipient.",
+    "Scenario_Label": "LEGITIMATE_UNUSUAL_SCENARIO",
+    "Expected_Engine_Behaviour": "May trigger AMBER for confirmation; amount alone must not force RED.",
+    "Caution": "Requires independent payee check; don't use model score as proof."
+  },
+  {
+    "HardNegative_ID": "HN004",
+    "Scenario_Name": "Late-night family transfer",
+    "Scenario_Description": "User sends money to a known family recipient at 11:30 PM.",
+    "Key_Conditions": "Nighttime only; recipient and purpose independently confirmed.",
+    "Scenario_Label": "LEGITIMATE_UNUSUAL_SCENARIO",
+    "Expected_Engine_Behaviour": "Nighttime alone should not force RED.",
+    "Caution": "PaySim night-time signal is only a weak context feature."
+  },
+  {
+    "HardNegative_ID": "HN005",
+    "Scenario_Name": "Legitimate bill payment QR",
+    "Scenario_Description": "User scans utility provider QR printed on an authentic bill and checks bill reference/amount.",
+    "Key_Conditions": "Expected bill; recipient and amount match trusted bill.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "No scam label solely because QR is used.",
+    "Caution": "QR payload fields are supplied by QR issuer; user verifies bill."
+  },
+  {
+    "HardNegative_ID": "HN006",
+    "Scenario_Name": "Merchant refund through official app",
+    "Scenario_Description": "User receives a refund through the merchant's official app or original payment channel.",
+    "Key_Conditions": "No new payment requested; original transaction/refund status independently visible.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "Do not flag refund word alone.",
+    "Caution": "Refund messages can be spoofed; verify source."
+  },
+  {
+    "HardNegative_ID": "HN007",
+    "Scenario_Name": "Support call initiated by user from official app",
+    "Scenario_Description": "User calls official support number obtained inside bank app; agent explains a non-payment setting.",
+    "Key_Conditions": "Call is user-initiated; no PIN/OTP disclosure; no remote access requested.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "Call presence alone should not force RED.",
+    "Caution": "Call-state is a weak signal; cellular API cannot identify caller intent."
+  },
+  {
+    "HardNegative_ID": "HN008",
+    "Scenario_Name": "AnyDesk installed for unrelated work",
+    "Scenario_Description": "Remote-access app is installed but not being used during payment or bank support.",
+    "Key_Conditions": "Installed app alone, no active session/payment guidance.",
+    "Scenario_Label": "LEGITIMATE_UNUSUAL_SCENARIO",
+    "Expected_Engine_Behaviour": "App presence alone should not force RED.",
+    "Caution": "Ask context; app may have legitimate uses."
+  },
+  {
+    "HardNegative_ID": "HN009",
+    "Scenario_Name": "Verified college fee payment",
+    "Scenario_Description": "Student pays an official fee using the college's published payment link/QR after confirming with college office.",
+    "Key_Conditions": "Expected payment channel and matching amount.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "Institution name alone is not proof; verify channel.",
+    "Caution": "Use official source check."
+  },
+  {
+    "HardNegative_ID": "HN010",
+    "Scenario_Name": "Normal online marketplace purchase",
+    "Scenario_Description": "Buyer pays for an item through the platform's supported checkout; no off-platform transfer requested.",
+    "Key_Conditions": "Expected checkout flow; no collect-request deception.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "No fraud label solely due to online purchase.",
+    "Caution": "Platform checkout status may not be available to third-party app."
+  },
+  {
+    "HardNegative_ID": "HN011",
+    "Scenario_Name": "Genuine job interview with no fee",
+    "Scenario_Description": "Applicant receives a job interview invitation and no payment or credential request is made.",
+    "Key_Conditions": "No advance fee; no suspicious link or credential ask.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "Job-related words alone should not trigger a warning.",
+    "Caution": "Evaluate the actual requested action."
+  },
+  {
+    "HardNegative_ID": "HN012",
+    "Scenario_Name": "Cashback notification without payment request",
+    "Scenario_Description": "Official app notification states cashback has been credited; no link, payment or PIN request.",
+    "Key_Conditions": "Notification inside installed official app; no outgoing transfer requested.",
+    "Scenario_Label": "LEGITIMATE_SCENARIO",
+    "Expected_Engine_Behaviour": "Cashback keyword alone must not trigger RED.",
+    "Caution": "Verify in payment app/bank statement."
+  }
+]
