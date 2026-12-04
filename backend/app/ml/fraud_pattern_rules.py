@@ -95,13 +95,13 @@ class FraudPatternRuleEngine:
             forced_risk = "RED"
 
         # Rule R006: Recipient Reputation Reports
-        if community_reports >= 3:
+        if community_reports >= 5:
             matched_rules.append({"rule_id": "R006", "name": "Recipient reputation reports", "risk": "RED"})
-            reasons.append(f"Reported {community_reports} times in PaySaathi Community Reputation DB.")
+            reasons.append(f"High risk: Reported by {community_reports} distinct users in PaySaathi Community Reputation DB.")
             forced_risk = "RED"
         elif community_reports >= 1:
             matched_rules.append({"rule_id": "R006", "name": "Recipient reputation reports", "risk": "AMBER"})
-            reasons.append(f"Reported {community_reports} time(s) in PaySaathi Community Reputation DB.")
+            reasons.append(f"Reported by {community_reports} user(s) in PaySaathi Community Reputation DB.")
             if forced_risk != "RED":
                 forced_risk = "AMBER"
 

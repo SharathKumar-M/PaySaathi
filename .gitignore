@@ -46,3 +46,5 @@ __pycache__/
 backend/data/
 
 .idea/
+# PaySaathi private evidence storage
+backend/storage/
