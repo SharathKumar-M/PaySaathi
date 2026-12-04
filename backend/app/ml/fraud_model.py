@@ -94,7 +94,8 @@ class PaySaathiFraudEngine:
         payee_name: str,
         amount_inr: float,
         pressure_flags: List[str],
-        community_reports: int,
+        community_reports: int = 0,
+        unique_reporters: int = 0,
         input_mode: str = "MANUAL",
         scan_time: Optional[datetime] = None,
     ) -> Dict[str, Any]:
@@ -116,7 +117,7 @@ class PaySaathiFraudEngine:
         # Determine transaction type: TRANSFER (P2P) vs PAYMENT (Merchant)
         txn_type = "PAYMENT" if is_merchant else "TRANSFER"
 
-        # Merchant Safety Restriction (Step 4):
+        # Merchant Safety Restriction:
         # PaySim PAYMENT transactions contained 0 fraud samples. Therefore, ML is NOT_APPLICABLE for merchant payments.
         ml_applicable = self.is_available and (txn_type == "TRANSFER")
         ml_probability: Optional[float] = None
@@ -147,15 +148,30 @@ class PaySaathiFraudEngine:
 
         reasons: List[str] = []
 
-        # 1. Hard Security Rules (Override low ML probabilities)
+        # Centralized Report Risk Thresholds (Phase 8 Policy):
+        # 0: NO_REPORTS, 1-2: LOW_REPORTS, 3-4: CAUTION, >= 5: HIGH_REPORT_BASED_RISK
+        effective_reporters = max(unique_reporters, community_reports)
+        if effective_reporters >= 5:
+            report_risk_level = "HIGH_REPORT_BASED_RISK"
+        elif effective_reporters >= 3:
+            report_risk_level = "CAUTION"
+        elif effective_reporters >= 1:
+            report_risk_level = "LOW_REPORTS"
+        else:
+            report_risk_level = "NO_REPORTS"
+
+        if effective_reporters >= 5:
+            reasons.append(f"High risk: Reported by {effective_reporters} distinct users in PaySaathi Community Reputation DB.")
+        elif effective_reporters >= 1:
+            reasons.append(f"Reported by {effective_reporters} user(s) in PaySaathi Community Reputation DB.")
+
+        # Hard Security Rules (Override low ML probabilities)
         receive_pin_trap = "RECEIVE_PIN_TRAP" in flags
         remote_access_app = "REMOTE_ACCESS_APP" in flags
         authority_threat = "AUTHORITY_THREAT" in flags
         urgency_call = "URGENCY_CALL" in flags
         unknown_collect = "UNKNOWN_COLLECT_REQUEST" in flags
 
-        if community_reports >= 1:
-            reasons.append(f"Reported {community_reports} time(s) in PaySaathi Community Reputation Database.")
         if receive_pin_trap:
             reasons.append("Critical Scam Rule: You NEVER enter a UPI PIN or scan a QR code to RECEIVE money.")
         if remote_access_app:
@@ -177,22 +193,22 @@ class PaySaathiFraudEngine:
             reasons.append(f"Transaction pattern flags high transfer risk (ML Fraud Score: {ml_score}/100).")
 
         # Determine Risk Level & Score
-        unreported = community_reports == 0
+        unreported = effective_reporters == 0
         if unreported:
             reasons.append("No community reports found yet. Unreported does NOT mean safe.")
 
-        # Hard Rule RED Triggers
+        # Hard Rule RED Triggers (5 or more distinct reporters force RED risk)
         is_red = (
-            community_reports >= 3
+            effective_reporters >= 5
             or receive_pin_trap
             or remote_access_app
             or authority_threat
             or (ml_applicable and ml_probability is not None and ml_probability >= 0.50)
         )
 
-        # Hard Rule AMBER Triggers
+        # Hard Rule AMBER Triggers (1 to 4 distinct reporters force AMBER risk)
         is_amber = (
-            community_reports >= 1
+            effective_reporters >= 1
             or urgency_call
             or unknown_collect
             or has_kw
@@ -221,6 +237,8 @@ class PaySaathiFraudEngine:
             "ml_applicable": ml_applicable,
             "ml_probability": ml_probability,
             "community_reports": community_reports,
+            "unique_reporters": effective_reporters,
+            "report_risk_level": report_risk_level,
             "unreported_payee": unreported,
             "reasons": reasons,
             "guidance": guidance,
