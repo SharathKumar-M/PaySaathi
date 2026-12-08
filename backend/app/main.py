@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 import json
 import os
+import hmac
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
@@ -85,6 +86,18 @@ class FirebaseExchangePayload(BaseModel):
     display_name: Optional[str] = Field(None, max_length=120)
     preferred_language: Optional[str] = Field("en", pattern="^(en|hi|kn)$")
     device_label: Optional[str] = Field("Android Device", max_length=120)
+
+
+class DemoOtpRequestPayload(BaseModel):
+    phone_e164: str = Field(..., min_length=8, max_length=16)
+
+
+class DemoOtpVerifyPayload(BaseModel):
+    phone_e164: str = Field(..., min_length=8, max_length=16)
+    otp: str = Field(..., min_length=6, max_length=6, pattern=r"^\\d{6}$")
+    display_name: Optional[str] = Field(None, max_length=120)
+    preferred_language: Optional[str] = Field("en", pattern="^(en|hi|kn)$")
+    device_label: Optional[str] = Field("Android Demo Device", max_length=120)
 
 
 class RefreshTokenPayload(BaseModel):
@@ -184,6 +197,98 @@ def health_check():
         "status": "ok",
         "service": "paysaathi-fastapi",
         "auth_mode": "firebase_auth_jwt",
+    }
+
+
+# --- Development-only fixed OTP (single allow-listed test phone) ---
+
+def _get_demo_otp_config():
+    enabled = os.getenv("PAYSAATHI_DEMO_OTP_ENABLED", "false").strip().lower() == "true"
+    environment = os.getenv("PAYSAATHI_ENV", "production").strip().lower()
+    test_phone = os.getenv("PAYSAATHI_DEMO_OTP_PHONE_E164", "").strip()
+    otp = os.getenv("PAYSAATHI_DEMO_OTP_CODE", "")
+    if not enabled or environment not in {"development", "local", "test"}:
+        raise HTTPException(status_code=404, detail="Demo OTP is disabled.")
+    if not test_phone or len(otp) != 6 or not otp.isdigit():
+        raise HTTPException(status_code=503, detail="Demo OTP is not configured.")
+    return test_phone, otp
+
+
+@app.post("/api/v1/auth/demo-otp/request")
+def request_demo_otp(payload: DemoOtpRequestPayload):
+    test_phone, otp = _get_demo_otp_config()
+    try:
+        normalized_phone, _ = normalize_phone_e164(payload.phone_e164)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not hmac.compare_digest(normalized_phone, test_phone):
+        raise HTTPException(status_code=403, detail="This number is not enabled for demo sign-in.")
+    return {
+        "status": "demo_otp_ready",
+        "phone_e164": normalized_phone,
+        "expires_in_seconds": 300,
+        "demo_otp": otp,
+        "message": "Development demo OTP only. No SMS was sent.",
+    }
+
+
+@app.post("/api/v1/auth/demo-otp/verify")
+def verify_demo_otp(payload: DemoOtpVerifyPayload, db: Session = Depends(get_db)):
+    test_phone, expected_otp = _get_demo_otp_config()
+    try:
+        normalized_phone, country_iso = normalize_phone_e164(payload.phone_e164)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not hmac.compare_digest(normalized_phone, test_phone):
+        raise HTTPException(status_code=403, detail="This number is not enabled for demo sign-in.")
+    if not hmac.compare_digest(payload.otp, expected_otp):
+        raise HTTPException(status_code=401, detail="Incorrect demo OTP.")
+
+    now = utcnow()
+    user = db.query(User).filter(User.phone_e164 == normalized_phone).first()
+    is_new_user = user is None
+    if user is None:
+        user = User(
+            phone_e164=normalized_phone,
+            country_iso=country_iso,
+            display_name=(payload.display_name or "").strip() or "PaySaathi Demo User",
+            preferred_language=payload.preferred_language or "en",
+            is_phone_verified=True,
+            last_login_at=now,
+        )
+        db.add(user)
+        try:
+            db.commit()
+            db.refresh(user)
+        except IntegrityError:
+            db.rollback()
+            user = db.query(User).filter(User.phone_e164 == normalized_phone).first()
+            if user is None:
+                raise
+            is_new_user = False
+    else:
+        user.last_login_at = now
+        if payload.display_name and user.display_name == "PaySaathi Member":
+            user.display_name = payload.display_name.strip()[:120]
+        db.commit()
+        db.refresh(user)
+
+    access_token, expires_in_seconds = create_access_token(user.id, normalized_phone)
+    raw_refresh_token = generate_refresh_token()
+    db.add(RefreshSession(
+        user_id=user.id,
+        token_hash=hash_refresh_token(raw_refresh_token),
+        device_label=(payload.device_label or "Android Demo Device")[:120],
+        expires_at=now + timedelta(days=get_refresh_token_ttl_days()),
+    ))
+    db.commit()
+    return {
+        "access_token": access_token,
+        "refresh_token": raw_refresh_token,
+        "token_type": "Bearer",
+        "expires_in_seconds": expires_in_seconds,
+        "is_new_user": is_new_user,
+        "user": _user_to_dict(user),
     }
 
 
