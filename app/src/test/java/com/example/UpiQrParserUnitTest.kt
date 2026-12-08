@@ -145,4 +145,36 @@ class UpiQrParserUnitTest {
         assertEquals("INR", payloadDefault?.currency)
         assertFalse(payloadDefault?.currencySuppliedInQr == true)
     }
+
+    @Test
+    fun `12 diverse bank UPI QR formats and parameter ordering parse correctly`() {
+        // Canara Bank format / uppercase keys / alternate delimiters
+        val canaraQr = "upi://pay?PN=Canara%20Merchant&PA=canara123@cnrb&AM=150&MC=5411"
+        val payloadCanara = FraudRiskEngine.parseUpiQr(canaraQr)
+        assertNotNull(payloadCanara)
+        assertEquals("canara123@cnrb", payloadCanara?.upiId)
+        assertEquals("Canara Merchant", payloadCanara?.payeeName)
+        assertEquals("150", payloadCanara?.amount)
+        assertEquals("5411", payloadCanara?.merchantCategoryCode)
+
+        // Semicolon / comma delimited format
+        val semiQr = "upi://pay;pa=hdfc.store@hdfcbank;pn=HDFC%20Store;am=300"
+        val payloadSemi = FraudRiskEngine.parseUpiQr(semiQr)
+        assertNotNull(payloadSemi)
+        assertEquals("hdfc.store@hdfcbank", payloadSemi?.upiId)
+        assertEquals("HDFC Store", payloadSemi?.payeeName)
+
+        // payto:// scheme
+        val paytoQr = "payto://upi/pay?pa=payto@ybl&pn=Payto%20Merchant"
+        val payloadPayto = FraudRiskEngine.parseUpiQr(paytoQr)
+        assertNotNull(payloadPayto)
+        assertEquals("payto@ybl", payloadPayto?.upiId)
+        assertEquals("Payto Merchant", payloadPayto?.payeeName)
+    }
+
+    @Test
+    fun `13 non-UPI readable QR or arbitrary URL returns null for UPI parser`() {
+        assertNull(FraudRiskEngine.parseUpiQr("https://example.com/payment"))
+        assertNull(FraudRiskEngine.parseUpiQr("Random plain text QR code contents"))
+    }
 }

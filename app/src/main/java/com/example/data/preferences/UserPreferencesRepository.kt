@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.TextSizeOption
+import com.example.data.remote.BackendUrlConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -25,7 +26,8 @@ data class UserAccessibilityPrefs(
     val selectedCountryIso: String = "IN"
 ) {
     companion object {
-        const val DEFAULT_BACKEND_URL = "http://10.0.2.2:8000/"
+        val DEFAULT_BACKEND_URL: String
+            get() = BackendUrlConfig.defaultBackendUrl()
     }
 }
 
@@ -39,7 +41,7 @@ class UserPreferencesRepository(context: Context) {
             textSize = TextSizeOption.fromCode(prefs[KEY_TEXT_SIZE] ?: TextSizeOption.LARGE.code),
             autoReadSaathi = prefs[KEY_AUTO_READ] ?: true,
             slowVoice = prefs[KEY_SLOW_VOICE] ?: true,
-            fastApiBaseUrl = savedUrl.ifBlank { UserAccessibilityPrefs.DEFAULT_BACKEND_URL },
+            fastApiBaseUrl = BackendUrlConfig.resolveEffectiveBaseUrl(savedUrl),
             selectedCountryIso = prefs[KEY_COUNTRY_ISO]?.uppercase() ?: "IN"
         )
     }

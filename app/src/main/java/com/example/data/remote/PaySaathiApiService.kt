@@ -1,7 +1,7 @@
 package com.example.data.remote
 
 import com.example.BuildConfig
-import com.example.core.security.SecureSessionStore
+import com.example.core.security.SessionTokenStorage
 import com.example.domain.model.AuthSession
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -9,8 +9,10 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.Authenticator
 import okhttp3.Interceptor
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.Response
 import okhttp3.Route
 import okhttp3.logging.HttpLoggingInterceptor
@@ -19,8 +21,10 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import java.util.concurrent.TimeUnit
 
@@ -95,7 +99,9 @@ data class RemoteRiskResponse(
     @Json(name = "guidance") val guidance: String,
     @Json(name = "model_version") val modelVersion: String,
     @Json(name = "ml_applicable") val mlApplicable: Boolean? = false,
-    @Json(name = "ml_probability") val mlProbability: Float? = null
+    @Json(name = "ml_probability") val mlProbability: Float? = null,
+    @Json(name = "unique_reporters") val uniqueReporters: Long? = null,
+    @Json(name = "report_risk_level") val reportRiskLevel: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -176,17 +182,29 @@ data class RemoteReputationResponse(
     @Json(name = "identifier_type") val identifierType: String = "UPI",
     @Json(name = "primary_category") val primaryCategory: String,
     @Json(name = "report_count") val reportCount: Long,
+    @Json(name = "unique_reporters") val uniqueReporters: Long? = null,
+    @Json(name = "report_risk_level") val reportRiskLevel: String? = null,
     @Json(name = "found") val found: Boolean = true
 )
 
 @JsonClass(generateAdapter = true)
-data class RemoteIncidentRequest(
-    @Json(name = "suspect_identifier") val suspectIdentifier: String,
-    @Json(name = "identifier_type") val identifierType: String,
-    @Json(name = "scam_category") val scamCategory: String,
-    @Json(name = "masked_description") val maskedDescription: String,
-    @Json(name = "amount_lost_inr") val amountLostInr: Double,
-    @Json(name = "share_to_reputation") val shareToReputation: Boolean
+data class ValidationErrorDto(
+    @Json(name = "field") val field: String = "",
+    @Json(name = "code") val code: String = "",
+    @Json(name = "message") val message: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class EvidenceValidationResponseDto(
+    @Json(name = "validation_passed") val validationPassed: Boolean = false,
+    @Json(name = "report_saved") val reportSaved: Boolean = false,
+    @Json(name = "duplicate") val duplicate: Boolean = false,
+    @Json(name = "identifier_type") val identifierType: String? = null,
+    @Json(name = "validation_checks") val validationChecks: Map<String, Any>? = null,
+    @Json(name = "unique_reporters") val uniqueReporters: Long? = null,
+    @Json(name = "report_risk_level") val reportRiskLevel: String? = null,
+    @Json(name = "message") val message: String? = null,
+    @Json(name = "errors") val errors: List<ValidationErrorDto>? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -268,8 +286,22 @@ interface PaySaathiApiService {
     @GET("api/v1/incidents")
     suspend fun listIncidents(): List<IncidentReportDto>
 
-    @POST("api/v1/incidents")
-    suspend fun submitIncident(@Body request: RemoteIncidentRequest): IdResponse
+    @Multipart
+    @POST("api/v1/incidents/validate-and-submit")
+    suspend fun validateAndSubmitIncident(
+        @Part("suspect_identifier") suspectIdentifier: RequestBody,
+        @Part("identifier_type") identifierType: RequestBody,
+        @Part("scam_category") scamCategory: RequestBody,
+        @Part("incident_datetime") incidentDatetime: RequestBody?,
+        @Part("incident_description") incidentDescription: RequestBody,
+        @Part("payment_made") paymentMade: RequestBody,
+        @Part("amount_lost_inr") amountLostInr: RequestBody?,
+        @Part("transaction_reference") transactionReference: RequestBody?,
+        @Part("share_to_reputation") shareToReputation: RequestBody,
+        @Part("evidence_kind") evidenceKind: RequestBody,
+        @Part evidenceKinds: List<MultipartBody.Part>,
+        @Part evidenceFiles: List<MultipartBody.Part>
+    ): EvidenceValidationResponseDto
 
     @PATCH("api/v1/incidents/{incidentId}/resolve")
     suspend fun resolveIncident(@Path("incidentId") incidentId: String): IdResponse
@@ -283,7 +315,7 @@ interface PaySaathiApiService {
  * Bearer JWT auth header injection, and automatic synchronized token refresh on HTTP 401.
  */
 class PaySaathiApiClient(
-    private val sessionStore: SecureSessionStore
+    private val sessionStore: SessionTokenStorage
 ) {
     private val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
@@ -421,8 +453,8 @@ class PaySaathiApiClient(
 
         val okHttp = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(authHeaderInterceptor)
             .addInterceptor(logging)
             .authenticator(tokenAuthenticator)

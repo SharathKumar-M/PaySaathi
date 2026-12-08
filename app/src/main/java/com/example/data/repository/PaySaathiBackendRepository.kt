@@ -1,19 +1,21 @@
 package com.example.data.repository
 
 import android.os.Build
+import com.example.core.evidence.EvidenceFileHelper
+import com.example.core.evidence.PreparedEvidenceUpload
 import com.example.core.security.PrivacyMasker
-import com.example.core.security.SecureSessionStore
+import com.example.core.security.SessionTokenStorage
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.remote.FirebaseExchangeBody
 import com.example.data.remote.LogoutBody
 import com.example.data.remote.MessageAnalysisCreateBody
 import com.example.data.remote.PaySaathiApiClient
 import com.example.data.remote.PaymentCheckSaveBody
-import com.example.data.remote.RemoteIncidentRequest
 import com.example.data.remote.RemoteRiskRequest
 import com.example.data.remote.ScamGymProgressBody
 import com.example.data.remote.UserProfileUpdateBody
 import com.example.domain.model.AuthSession
+import com.example.domain.model.EvidenceValidationReportResult
 import com.example.domain.model.FraudPatternCount
 import com.example.domain.model.IdentifierType
 import com.example.domain.model.IncidentReportRecord
@@ -22,12 +24,19 @@ import com.example.domain.model.MessageExplanationResult
 import com.example.domain.model.PayGuardAssessment
 import com.example.domain.model.PaymentCheckRecord
 import com.example.domain.model.PressureFlag
+import com.example.domain.model.ReportRiskLevel
 import com.example.domain.model.RiskLevel
 import com.example.domain.model.ScamCategories
 import com.example.domain.model.ScamGymProgressRecord
 import com.example.domain.model.ScamReputationRecord
+import com.example.domain.model.ValidationFieldError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 import retrofit2.HttpException
 import java.io.IOException
@@ -41,11 +50,12 @@ import java.net.UnknownHostException
  */
 class PaySaathiBackendRepository(
     private val apiClient: PaySaathiApiClient,
-    private val sessionStore: SecureSessionStore,
-    private val prefsRepository: UserPreferencesRepository
+    private val sessionStore: SessionTokenStorage,
+    private val prefsRepository: UserPreferencesRepository,
+    private val baseUrlOverride: (suspend () -> String)? = null
 ) {
     private suspend fun currentBaseUrl(): String =
-        prefsRepository.preferencesFlow.first().fastApiBaseUrl
+        baseUrlOverride?.invoke() ?: prefsRepository.preferencesFlow.first().fastApiBaseUrl
 
     private suspend fun service() = apiClient.getService(currentBaseUrl())
 
@@ -141,6 +151,7 @@ class PaySaathiBackendRepository(
                 scanTimestamp = localIsoTime
             )
         )
+        val uniqueCount = remoteRes.uniqueReporters ?: remoteRes.communityReports
         PayGuardAssessment(
             upiId = upiId.trim().lowercase(),
             payeeName = payeeName.trim(),
@@ -155,7 +166,9 @@ class PaySaathiBackendRepository(
             recommendedGuidance = remoteRes.guidance,
             sourceEngine = "FastAPI ML Engine (${remoteRes.modelVersion})",
             mlApplicable = remoteRes.mlApplicable ?: false,
-            mlProbability = remoteRes.mlProbability
+            mlProbability = remoteRes.mlProbability,
+            uniqueReporters = uniqueCount,
+            reportRiskLevel = ReportRiskLevel.fromRaw(remoteRes.reportRiskLevel, uniqueCount)
         )
     }
 
@@ -275,25 +288,91 @@ class PaySaathiBackendRepository(
         }
     }
 
-    suspend fun submitIncidentReport(
+    suspend fun validateAndSubmitIncident(
         suspectIdentifier: String,
         identifierType: IdentifierType,
         scamCategory: String,
+        incidentDatetimeIso: String?,
         rawDescription: String,
-        amountLostInr: Double,
-        shareToReputation: Boolean
-    ): Result<String> = safeApiCall {
-        val maskedDesc = PrivacyMasker.maskSensitiveText(rawDescription).maskedText
-        service().submitIncident(
-            RemoteIncidentRequest(
-                suspectIdentifier = suspectIdentifier.trim(),
-                identifierType = identifierType.name,
-                scamCategory = scamCategory,
-                maskedDescription = maskedDesc.ifBlank { "Reported via PaySaathi After Kit" },
-                amountLostInr = amountLostInr,
-                shareToReputation = shareToReputation
-            )
-        ).id
+        paymentMade: Boolean,
+        amountLostInr: Double?,
+        transactionReference: String?,
+        shareToReputation: Boolean,
+        preparedUploads: List<PreparedEvidenceUpload>
+    ): Result<EvidenceValidationReportResult> {
+        return try {
+            safeApiCall {
+                require(identifierType == IdentifierType.UPI || identifierType == IdentifierType.PHONE) {
+                    "Identifier type must be UPI or PHONE."
+                }
+                require(preparedUploads.isNotEmpty()) {
+                    "At least one supporting evidence image is required."
+                }
+
+                val textMedia = "text/plain; charset=utf-8".toMediaType()
+                val maskedDesc = PrivacyMasker.maskSensitiveText(rawDescription).maskedText
+                    .ifBlank { "Reported via PaySaathi After Kit" }
+
+                val cleanDatetime = incidentDatetimeIso?.trim()?.takeIf { it.isNotBlank() }
+                val cleanTxnRef = transactionReference?.trim()?.takeIf { it.isNotBlank() }
+                val primaryKind = preparedUploads.first().kind.code
+
+                val kindParts = preparedUploads.map { upload ->
+                    MultipartBody.Part.createFormData("evidence_kinds", upload.kind.code)
+                }
+                val fileParts = preparedUploads.map { upload ->
+                    MultipartBody.Part.createFormData(
+                        name = "evidence_files",
+                        filename = upload.file.name,
+                        body = upload.file.asRequestBody(upload.mimeType.toMediaType())
+                    )
+                }
+
+                val dto = service().validateAndSubmitIncident(
+                    suspectIdentifier = suspectIdentifier.trim().toRequestBody(textMedia),
+                    identifierType = identifierType.name.toRequestBody(textMedia),
+                    scamCategory = scamCategory.trim().uppercase().toRequestBody(textMedia),
+                    incidentDatetime = cleanDatetime?.toRequestBody(textMedia),
+                    incidentDescription = maskedDesc.toRequestBody(textMedia),
+                    paymentMade = paymentMade.toString().toRequestBody(textMedia),
+                    amountLostInr = amountLostInr?.toString()?.toRequestBody(textMedia),
+                    transactionReference = cleanTxnRef?.toRequestBody(textMedia),
+                    shareToReputation = shareToReputation.toString().toRequestBody(textMedia),
+                    evidenceKind = primaryKind.toRequestBody(textMedia),
+                    evidenceKinds = kindParts,
+                    evidenceFiles = fileParts
+                )
+
+                val uniqueCount = dto.uniqueReporters ?: 0L
+                val rawChecks = dto.validationChecks.orEmpty()
+                val boolChecks = buildMap {
+                    rawChecks.forEach { (k, v) ->
+                        if (v is Boolean) put(k, v)
+                    }
+                }
+                val extractedQrUpiId = (rawChecks["qr_upi_id"] as? String)?.takeIf { it.isNotBlank() }
+                EvidenceValidationReportResult(
+                    validationPassed = dto.validationPassed,
+                    reportSaved = dto.reportSaved,
+                    duplicate = dto.duplicate,
+                    identifierType = dto.identifierType ?: identifierType.name,
+                    validationChecks = boolChecks,
+                    qrUpiId = extractedQrUpiId,
+                    uniqueReporters = uniqueCount,
+                    reportRiskLevel = ReportRiskLevel.fromRaw(dto.reportRiskLevel, uniqueCount),
+                    message = dto.message.orEmpty(),
+                    errors = dto.errors.orEmpty().map {
+                        ValidationFieldError(
+                            field = it.field,
+                            code = it.code,
+                            message = it.message
+                        )
+                    }
+                )
+            }
+        } finally {
+            EvidenceFileHelper.cleanupTempFiles(preparedUploads.map { it.file })
+        }
     }
 
     suspend fun markIncidentResolved(reportId: String): Result<Unit> = safeApiCall {
@@ -305,12 +384,15 @@ class PaySaathiBackendRepository(
 
     suspend fun fetchCommunityReputation(): Result<List<ScamReputationRecord>> = safeApiCall {
         service().listReputation().map { dto ->
+            val uniqueCount = dto.uniqueReporters ?: dto.reportCount
             ScamReputationRecord(
                 id = dto.identifierKey,
                 identifierDisplay = dto.identifierDisplay,
                 identifierType = dto.identifierType,
                 primaryCategory = dto.primaryCategory,
-                reportCount = dto.reportCount
+                reportCount = dto.reportCount,
+                uniqueReporters = uniqueCount,
+                reportRiskLevel = ReportRiskLevel.fromRaw(dto.reportRiskLevel, uniqueCount)
             )
         }
     }
@@ -321,12 +403,15 @@ class PaySaathiBackendRepository(
         if (!dto.found) {
             null
         } else {
+            val uniqueCount = dto.uniqueReporters ?: dto.reportCount
             ScamReputationRecord(
                 id = dto.identifierKey,
                 identifierDisplay = dto.identifierDisplay,
                 identifierType = dto.identifierType,
                 primaryCategory = dto.primaryCategory,
-                reportCount = dto.reportCount
+                reportCount = dto.reportCount,
+                uniqueReporters = uniqueCount,
+                reportRiskLevel = ReportRiskLevel.fromRaw(dto.reportRiskLevel, uniqueCount)
             )
         }
     }
@@ -371,15 +456,38 @@ class PaySaathiBackendRepository(
         if (rawBody.isNotBlank()) {
             val parsed = runCatching {
                 val json = JSONObject(rawBody)
-                json.optString("detail").takeIf { it.isNotBlank() }
+                val detailObj = json.opt("detail")
+                when (detailObj) {
+                    is String -> detailObj.takeIf { it.isNotBlank() }
+                    is JSONArray -> {
+                        val msgs = mutableListOf<String>()
+                        for (i in 0 until detailObj.length()) {
+                            val item = detailObj.optJSONObject(i) ?: continue
+                            val msg = item.optString("msg")
+                            val loc = item.optJSONArray("loc")
+                            val field = if (loc != null && loc.length() > 0) {
+                                loc.optString(loc.length() - 1)
+                            } else {
+                                ""
+                            }
+                            if (msg.isNotBlank()) {
+                                msgs += if (field.isNotBlank()) "$field: $msg" else msg
+                            }
+                        }
+                        msgs.joinToString("; ").takeIf { it.isNotBlank() }
+                    }
+                    else -> null
+                }
             }.getOrNull()
             if (!parsed.isNullOrBlank()) return parsed
         }
         return when (e.code()) {
             401 -> "Your session has expired. Please sign in again."
+            413 -> "Evidence files are too large. Keep each file under 5 MB and total upload under 15 MB."
+            422 -> "Please check your report details and evidence fields and try again."
             429 -> "Too many requests. Please wait a moment before trying again."
-            502 -> "The SMS provider could not deliver the verification message. Please check the number and try again."
-            503 -> "SMS OTP service is not configured on the backend server yet. Check backend/.env SMS provider settings."
+            502 -> "Backend service or gateway returned an error. Please try again."
+            503 -> "Backend service is temporarily unavailable. Please verify the FastAPI server."
             else -> "Server returned error HTTP ${e.code()}. Please try again."
         }
     }

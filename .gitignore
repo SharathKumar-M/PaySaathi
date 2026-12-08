@@ -46,3 +46,7 @@ __pycache__/
 backend/data/
 
 .idea/
+
+
+# User-uploaded evidence and local storage
+backend/storage/

@@ -46,21 +46,36 @@ object QrImageDecoderHelper {
             return
         }
 
+        val normalizedBitmap = if (bitmap.width > 2048 || bitmap.height > 2048) {
+            val scale = 2048f / maxOf(bitmap.width, bitmap.height)
+            val w = (bitmap.width * scale).toInt()
+            val h = (bitmap.height * scale).toInt()
+            try {
+                Bitmap.createScaledBitmap(bitmap, w, h, true).also {
+                    if (it != bitmap) bitmap.recycle()
+                }
+            } catch (_: Exception) {
+                bitmap
+            }
+        } else {
+            bitmap
+        }
+
         try {
-            val inputImage = InputImage.fromBitmap(bitmap, 0)
+            val inputImage = InputImage.fromBitmap(normalizedBitmap, 0)
             val scanner = BarcodeScanning.getClient(barcodeOptions)
 
             scanner.process(inputImage)
                 .addOnSuccessListener { barcodes ->
-                    val validPayload = barcodes
-                        .mapNotNull { it.rawValue }
+                    val rawValues = barcodes.mapNotNull { it.rawValue }
+                    val validPayload = rawValues
                         .mapNotNull { FraudRiskEngine.parseUpiQr(it) }
                         .firstOrNull()
 
                     if (validPayload != null) {
                         onSuccess(validPayload)
-                    } else if (barcodes.isNotEmpty()) {
-                        onError("QR code detected, but it is not a valid UPI payment QR code.")
+                    } else if (rawValues.isNotEmpty()) {
+                        onError("QR_UNSUPPORTED_TYPE: QR code detected, but it is not a valid UPI payment QR code.")
                     } else {
                         onError("No QR code found in the provided image.")
                     }
@@ -70,10 +85,10 @@ object QrImageDecoderHelper {
                 }
                 .addOnCompleteListener {
                     scanner.close()
-                    bitmap.recycle()
+                    normalizedBitmap.recycle()
                 }
         } catch (e: Exception) {
-            bitmap.recycle()
+            normalizedBitmap.recycle()
             onError(e.localizedMessage ?: "Unexpected error during QR image decoding.")
         }
     }

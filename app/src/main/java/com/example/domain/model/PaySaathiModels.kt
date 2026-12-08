@@ -19,6 +19,42 @@ enum class IdentifierType {
     companion object {
         fun fromRaw(raw: String?): IdentifierType =
             entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: UPI
+
+        /** Phase 9 automated evidence validation strictly supports UPI and PHONE. */
+        val reportSupportedTypes: List<IdentifierType> = listOf(UPI, PHONE)
+    }
+}
+
+enum class EvidenceKind(val code: String, val label: String) {
+    UPI_QR("UPI_QR", "UPI QR Image"),
+    PAYMENT_RECEIPT("PAYMENT_RECEIPT", "Payment Receipt"),
+    CHAT_SCREENSHOT("CHAT_SCREENSHOT", "WhatsApp / Chat Screenshot"),
+    SMS_SCREENSHOT("SMS_SCREENSHOT", "SMS Screenshot"),
+    CALL_LOG_SCREENSHOT("CALL_LOG_SCREENSHOT", "Call Log Screenshot"),
+    OTHER("OTHER", "Other Supporting Image");
+
+    companion object {
+        fun fromRaw(raw: String?): EvidenceKind =
+            entries.firstOrNull { it.code.equals(raw, ignoreCase = true) } ?: OTHER
+    }
+}
+
+enum class ReportRiskLevel(val label: String) {
+    NO_REPORTS("No Reports"),
+    LOW_REPORTS("Low Reports"),
+    CAUTION("Caution"),
+    HIGH_REPORT_BASED_RISK("High Report-Based Risk");
+
+    companion object {
+        fun fromCount(uniqueReporters: Long): ReportRiskLevel = when {
+            uniqueReporters >= 5L -> HIGH_REPORT_BASED_RISK
+            uniqueReporters >= 3L -> CAUTION
+            uniqueReporters >= 1L -> LOW_REPORTS
+            else -> NO_REPORTS
+        }
+
+        fun fromRaw(raw: String?, fallbackCount: Long = 0L): ReportRiskLevel =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: fromCount(fallbackCount)
     }
 }
 
@@ -33,6 +69,8 @@ enum class PressureFlag(val code: String) {
 object ScamCategories {
     val all = listOf(
         "UPI_COLLECT_TRAP",
+        "QR_SCAM",
+        "RECEIVE_PIN_TRAP",
         "KYC_EXPIRED",
         "ELECTRICITY_DISCONNECT",
         "DIGITAL_ARREST",
@@ -46,6 +84,8 @@ object ScamCategories {
 
     fun displayLabel(code: String): String = when (code) {
         "UPI_COLLECT_TRAP" -> "Fake UPI Collect / Request"
+        "QR_SCAM" -> "QR Code Payment Scam"
+        "RECEIVE_PIN_TRAP" -> "Enter UPI PIN to Receive Money"
         "KYC_EXPIRED" -> "Bank / SIM KYC Freeze Scam"
         "ELECTRICITY_DISCONNECT" -> "Electricity Bill Cutoff Threat"
         "DIGITAL_ARREST" -> "Fake Police / Digital Arrest"
@@ -129,7 +169,9 @@ data class ScamReputationRecord(
     val identifierDisplay: String = "",
     val identifierType: String = "UPI",
     val primaryCategory: String = "OTHER",
-    val reportCount: Long = 0L
+    val reportCount: Long = 0L,
+    val uniqueReporters: Long = reportCount,
+    val reportRiskLevel: ReportRiskLevel = ReportRiskLevel.fromCount(uniqueReporters)
 )
 
 data class UpiQrPayload(
@@ -162,7 +204,37 @@ data class PayGuardAssessment(
     val recommendedGuidance: String,
     val sourceEngine: String,
     val mlApplicable: Boolean = false,
-    val mlProbability: Float? = null
+    val mlProbability: Float? = null,
+    val uniqueReporters: Long = communityReports,
+    val reportRiskLevel: ReportRiskLevel = ReportRiskLevel.fromCount(uniqueReporters)
+)
+
+data class SelectedEvidenceItem(
+    val id: String,
+    val uriString: String,
+    val kind: EvidenceKind,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val isFromCamera: Boolean = false
+)
+
+data class ValidationFieldError(
+    val field: String,
+    val code: String,
+    val message: String
+)
+
+data class EvidenceValidationReportResult(
+    val validationPassed: Boolean,
+    val reportSaved: Boolean,
+    val duplicate: Boolean = false,
+    val identifierType: String = "UPI",
+    val validationChecks: Map<String, Boolean> = emptyMap(),
+    val qrUpiId: String? = null,
+    val uniqueReporters: Long = 0L,
+    val reportRiskLevel: ReportRiskLevel = ReportRiskLevel.NO_REPORTS,
+    val message: String = "",
+    val errors: List<ValidationFieldError> = emptyList()
 )
 
 data class MessageExplanationResult(

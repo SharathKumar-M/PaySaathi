@@ -53,13 +53,21 @@ object AppPinBruteForcePolicy {
         (FIRST_COOLDOWN_THRESHOLD - failedAttempts).coerceAtLeast(0)
 }
 
+interface SessionTokenStorage {
+    fun getAccessToken(): String?
+    fun getRefreshToken(): String?
+    fun saveAuthenticatedSession(accessToken: String, refreshToken: String, session: AuthSession)
+    fun updateSessionProfile(session: AuthSession)
+    fun clearSession()
+}
+
 /**
  * Hardware-backed Android Keystore (AES-256-GCM) secure storage for PaySaathi JWT tokens,
  * user session metadata, and optional App Lock PIN hash with brute-force cooldown tracking.
  * Excluded from Android cloud backup & device transfer via backup_rules.xml & data_extraction_rules.xml.
  * Never stores plaintext tokens, bank credentials, UPI PINs, or banking OTPs.
  */
-class SecureSessionStore(context: Context) {
+class SecureSessionStore(context: Context) : SessionTokenStorage {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val lock = Any()
 
@@ -69,17 +77,17 @@ class SecureSessionStore(context: Context) {
     private val _appLockSettings = MutableStateFlow(readAppLockSettingsInternal())
     val appLockSettings: StateFlow<AppLockSettings> = _appLockSettings.asStateFlow()
 
-    fun getAccessToken(): String? = synchronized(lock) {
+    override fun getAccessToken(): String? = synchronized(lock) {
         decryptString(prefs.getString(KEY_ACCESS_TOKEN, null))
     }
 
-    fun getRefreshToken(): String? = synchronized(lock) {
+    override fun getRefreshToken(): String? = synchronized(lock) {
         decryptString(prefs.getString(KEY_REFRESH_TOKEN, null))
     }
 
     fun getCurrentSession(): AuthSession? = _sessionFlow.value
 
-    fun saveAuthenticatedSession(
+    override fun saveAuthenticatedSession(
         accessToken: String,
         refreshToken: String,
         session: AuthSession
@@ -103,7 +111,7 @@ class SecureSessionStore(context: Context) {
         }
     }
 
-    fun updateSessionProfile(session: AuthSession) {
+    override fun updateSessionProfile(session: AuthSession) {
         synchronized(lock) {
             val sessionJson = JSONObject().apply {
                 put("userId", session.userId)
@@ -120,7 +128,7 @@ class SecureSessionStore(context: Context) {
         }
     }
 
-    fun clearSession() {
+    override fun clearSession() {
         synchronized(lock) {
             prefs.edit()
                 .remove(KEY_ACCESS_TOKEN)
