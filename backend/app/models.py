@@ -86,8 +86,60 @@ class ScamReputation(Base):
     identifier_type = Column(String(16), nullable=False, default="UPI")
     primary_category = Column(String(64), nullable=False, default="OTHER")
     report_count = Column(Integer, nullable=False, default=1)
+    unique_reporters_count = Column(Integer, nullable=False, default=1)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class UserReport(Base):
+    __tablename__ = "user_reports"
+    __table_args__ = (
+        UniqueConstraint("reporter_user_id", "identifier_key", name="uq_reporter_identifier"),
+    )
+
+    id = Column(String(64), primary_key=True, default=lambda: str(uuid.uuid4()))
+    reporter_user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    identifier_key = Column(String(64), ForeignKey("scam_reputation.identifier_key", ondelete="CASCADE"), nullable=False, index=True)
+    identifier_type = Column(String(16), nullable=False, default="UPI")
+    report_category = Column(String(64), nullable=False, default="OTHER")
+    explanation = Column(Text, nullable=False, default="")
+    incident_datetime = Column(DateTime(timezone=True), nullable=True)
+    payment_made = Column(Boolean, nullable=False, default=False)
+    amount_lost_inr = Column(Float, nullable=True)
+    transaction_reference = Column(String(120), nullable=True)
+    validation_checks_json = Column(Text, nullable=False, default="{}")
+    status = Column(String(32), nullable=False, default="VALIDATED")
+    validation_passed = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    reporter = relationship("User", backref="user_reports")
+    reputation = relationship("ScamReputation", backref="reports")
+
+
+class EvidenceMetadata(Base):
+    __tablename__ = "evidence_metadata"
+
+    id = Column(String(64), primary_key=True, default=lambda: str(uuid.uuid4()))
+    report_id = Column(String(64), ForeignKey("user_reports.id", ondelete="CASCADE"), nullable=True, index=True)
+    uploader_user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_sha256 = Column(String(64), nullable=False, index=True)
+    storage_path = Column(String(256), nullable=False)
+    file_size_bytes = Column(Integer, nullable=False)
+    mime_type = Column(String(64), nullable=False, default="image/jpeg")
+    evidence_kind = Column(String(64), nullable=False, default="OTHER")
+    ocr_text_excerpt = Column(Text, nullable=True)
+    extracted_upi_id = Column(String(120), nullable=True)
+    extracted_amount = Column(Float, nullable=True)
+    extracted_txn_ref = Column(String(120), nullable=True)
+    extracted_date = Column(String(32), nullable=True)
+    ocr_confidence = Column(Float, nullable=True)
+    ocr_engine = Column(String(32), nullable=True)
+    validation_passed = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    report = relationship("UserReport", backref="evidence")
+    uploader = relationship("User", backref="uploaded_evidence")
 
 
 class PaymentCheck(Base):

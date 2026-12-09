@@ -51,3 +51,5 @@ backend/data/
 
 # User-uploaded evidence and local storage
 backend/storage/
+# PaySaathi private evidence storage
+backend/storage/
