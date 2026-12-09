@@ -420,7 +420,7 @@ fun PayGuardScreen(
                                     extraNotice = if (result.unreportedPayee) {
                                         "${strings.unreportedPayeeNotice}\nEngine: ${result.sourceEngine}"
                                     } else {
-                                        "Engine: ${result.sourceEngine}"
+                                        "Reported by ${result.uniqueReporters} different PaySaathi users (${result.reportRiskLevel.name}).\n${strings.validationDisclaimer}\nEngine: ${result.sourceEngine}"
                                     },
                                     strings = strings,
                                     isSpeaking = isSpeaking,

@@ -59,6 +59,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.core.i18n.LocalizedStrings
+import com.example.core.share.PendingShareOutcome
+import com.example.core.share.SharedMessageImportCoordinator
+import com.example.core.share.SharedMessageParseResult
 import com.example.core.voice.VoiceGuideManager
 import com.example.ui.components.AppBackground
 import com.example.ui.components.FloatingSaathiButton
@@ -78,6 +81,7 @@ import com.example.ui.theme.SoftDuskShadow
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.viewmodel.PaySaathiViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 
 object PaySaathiRoutes {
     const val HOME = "home_dashboard"
@@ -99,6 +103,7 @@ private data class BottomNavTab(
 @Composable
 fun PaySaathiAppShell(
     viewModel: PaySaathiViewModel,
+    shareCoordinator: SharedMessageImportCoordinator? = null,
     onSignedOut: () -> Unit
 ) {
     val context = LocalContext.current
@@ -128,8 +133,9 @@ fun PaySaathiAppShell(
     val payGuardSaved by viewModel.payGuardSaved.collectAsStateWithLifecycle()
     val isSavingCheck by viewModel.isSavingCheck.collectAsStateWithLifecycle()
     val explainerState by viewModel.explainerState.collectAsStateWithLifecycle()
+    val explainerDraft by viewModel.explainerDraft.collectAsStateWithLifecycle()
     val isSubmittingReport by viewModel.isSubmittingReport.collectAsStateWithLifecycle()
-    val reportFeedback by viewModel.reportFeedback.collectAsStateWithLifecycle()
+    val evidenceValidationState by viewModel.evidenceValidationState.collectAsStateWithLifecycle()
     val reputationLookup by viewModel.reputationLookup.collectAsStateWithLifecycle()
     val saathiMessages by viewModel.saathiMessages.collectAsStateWithLifecycle()
     val isSaathiStreaming by viewModel.isSaathiStreaming.collectAsStateWithLifecycle()
@@ -165,6 +171,31 @@ fun PaySaathiAppShell(
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    val emptyShareFlow = remember { MutableStateFlow<PendingShareOutcome?>(null) }
+    val pendingShareOutcome by (shareCoordinator?.pendingOutcome ?: emptyShareFlow)
+        .collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingShareOutcome, backStackEntry) {
+        if (backStackEntry == null) return@LaunchedEffect
+        val outcome = pendingShareOutcome ?: return@LaunchedEffect
+        when (val result = outcome.result) {
+            is SharedMessageParseResult.Imported -> {
+                viewModel.applyImportedMessage(result.text)
+                if (currentRoute != PaySaathiRoutes.EXPLAINER) {
+                    navigateToTab(PaySaathiRoutes.EXPLAINER)
+                }
+            }
+            is SharedMessageParseResult.Rejected -> {
+                viewModel.showShareImportError(result.error)
+                if (currentRoute != PaySaathiRoutes.EXPLAINER) {
+                    navigateToTab(PaySaathiRoutes.EXPLAINER)
+                }
+            }
+            SharedMessageParseResult.NotAShareIntent -> Unit
+        }
+        shareCoordinator?.consumeOutcome(outcome.id)
     }
 
     AppBackground {
@@ -335,6 +366,12 @@ fun PaySaathiAppShell(
                                     explainerState = explainerState,
                                     historyState = messageAnalyses,
                                     isSpeaking = isSpeaking,
+                                    draftText = explainerDraft.text,
+                                    isImportedFromMessages = explainerDraft.isImportedFromMessages,
+                                    shareError = explainerDraft.shareError,
+                                    onTextChange = viewModel::updateExplainerText,
+                                    onClearText = viewModel::clearExplainerText,
+                                    onDismissShareError = viewModel::dismissShareImportError,
                                     onAnalyze = { text, bitmap, _ -> viewModel.explainSuspiciousMessage(text, bitmap) },
                                     onReset = viewModel::resetMessageExplainer,
                                     onSpeak = voiceManager::speak,
@@ -357,10 +394,25 @@ fun PaySaathiAppShell(
                                     strings = strings,
                                     reportsState = incidentReports,
                                     isSubmitting = isSubmittingReport,
-                                    feedbackMessage = reportFeedback,
-                                    onSubmitReport = viewModel::submitIncidentReport,
+                                    validationState = evidenceValidationState,
+                                    onSubmitValidatedReport = { suspectId, idType, category, incidentDt, desc, paymentMade, amtText, txnRef, shareRep, evidence, onSuccess ->
+                                        viewModel.submitValidatedIncidentReport(
+                                            context = context,
+                                            suspectIdentifier = suspectId,
+                                            identifierType = idType,
+                                            scamCategory = category,
+                                            incidentDatetimeIso = incidentDt,
+                                            rawDescription = desc,
+                                            paymentMade = paymentMade,
+                                            amountLostText = amtText,
+                                            transactionReference = txnRef,
+                                            shareToReputation = shareRep,
+                                            evidenceItems = evidence,
+                                            onSuccess = onSuccess
+                                        )
+                                    },
                                     onMarkResolved = viewModel::markIncidentResolved,
-                                    onClearFeedback = viewModel::clearReportFeedback
+                                    onClearValidationState = viewModel::clearEvidenceValidationState
                                 )
                             }
                             composable(PaySaathiRoutes.REPUTATION) {

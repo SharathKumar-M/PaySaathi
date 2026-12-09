@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +20,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,22 +30,27 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.PaySaathiStrings
 import com.example.domain.model.AuthSession
 import com.example.ui.components.AppBackground
+import com.example.ui.components.CountryPickerBottomSheet
 import com.example.ui.components.FinancialSecurity3DHero
 import com.example.ui.components.FriendlyErrorCard
 import com.example.ui.components.GlassSurface
@@ -135,7 +142,7 @@ fun AuthOnboardingScreen(
                     item {
                         FriendlyErrorCard(
                             message = state.errorMessage!!,
-                            onRetry = { authViewModel.onPhoneInputChanged(state.phoneInput) }
+                            onRetry = { authViewModel.clearError() }
                         )
                     }
                 }
@@ -146,6 +153,16 @@ fun AuthOnboardingScreen(
                         strings = strings,
                         state = state,
                         onGoogleSignIn = { authViewModel.signInWithGoogle(activity, onAuth) }
+                    )
+                }
+
+                // Development Demo Phone OTP Card
+                item {
+                    DemoOtpLoginCard(
+                        strings = strings,
+                        state = state,
+                        authViewModel = authViewModel,
+                        onAuth = onAuth
                     )
                 }
 
@@ -218,6 +235,218 @@ private fun GoogleLoginCard(
                 isLoading = state.isSigningInWithGoogle,
                 enabled = !state.isSigningInWithGoogle
             )
+        }
+    }
+}
+
+@Composable
+private fun DemoOtpLoginCard(
+    strings: PaySaathiStrings,
+    state: PhoneAuthUiState,
+    authViewModel: AuthViewModel,
+    onAuth: (AuthSession) -> Unit
+) {
+    var showCountryPicker by remember { mutableStateOf(false) }
+
+    if (showCountryPicker) {
+        CountryPickerBottomSheet(
+            strings = strings,
+            selectedCountryIso = state.selectedCountry.isoCode,
+            onSelectCountry = { country ->
+                authViewModel.selectCountry(country)
+                showCountryPicker = false
+            },
+            onDismiss = { showCountryPicker = false }
+        )
+    }
+
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Development Demo Phone Login",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Testing-only feature for any international phone number (Default OTP: 123456)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            }
+
+            if (!state.infoMessage.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = SkyTint,
+                    border = BorderStroke(1.dp, DeepDuskBlue.copy(alpha = 0.3f))
+                ) {
+                    Text(
+                        text = state.infoMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = DeepDuskBlue,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
+            if (state.step == com.example.viewmodel.PhoneAuthStep.PHONE_ENTRY) {
+                // Country Selector & Phone Number Input Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = SkyTint,
+                        border = BorderStroke(1.dp, GlassBorderColor),
+                        modifier = Modifier
+                            .clickable { showCountryPicker = true }
+                            .testTag("country_picker_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(text = state.selectedCountry.flagEmoji, style = MaterialTheme.typography.bodyLarge)
+                            Text(text = state.selectedCountry.callingCode, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null, tint = TextPrimary)
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = state.phoneInput,
+                        onValueChange = authViewModel::onPhoneInputChanged,
+                        label = { Text(strings.phoneNumberLabel) },
+                        placeholder = { Text(state.selectedCountry.exampleNational) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("phone_number_input"),
+                        shape = CircleShape
+                    )
+                }
+
+                OutlinedTextField(
+                    value = state.displayNameInput,
+                    onValueChange = authViewModel::onDisplayNameChanged,
+                    label = { Text("Your Name (Optional)") },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("demo_name_input"),
+                    shape = CircleShape
+                )
+
+                Button(
+                    onClick = { authViewModel.requestDemoOtp(onAuth) },
+                    enabled = !state.isRequestingDemoOtp && state.validation.isValid,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .testTag("send_demo_otp_button"),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = DeepDuskBlue)
+                ) {
+                    if (state.isRequestingDemoOtp) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = OnPrimaryWhite,
+                            strokeWidth = 2.5.dp
+                        )
+                    } else {
+                        Text(
+                            text = strings.sendOtpButton,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = OnPrimaryWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = "Enter the 6-digit code sent to ${state.maskedPhone}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextPrimary
+                )
+
+                if (!state.developmentDemoCode.isNullOrBlank()) {
+                    Text(
+                        text = "Dev Test Code: ${state.developmentDemoCode}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = DeepDuskBlue,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                OutlinedTextField(
+                    value = state.otpCode,
+                    onValueChange = authViewModel::onOtpChanged,
+                    label = { Text(strings.enterSixDigitOtp) },
+                    placeholder = { Text("123456") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("demo_otp_input"),
+                    shape = CircleShape
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = authViewModel::goBackToPhoneEntry,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 50.dp),
+                        shape = CircleShape
+                    ) {
+                        Text(strings.changePhoneNumber)
+                    }
+
+                    Button(
+                        onClick = { authViewModel.verifyDemoOtp(onAuth) },
+                        enabled = !state.isVerifyingDemoOtp && state.otpCode.length == 6,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 50.dp)
+                            .testTag("verify_demo_otp_button"),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepDuskBlue)
+                    ) {
+                        if (state.isVerifyingDemoOtp) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = OnPrimaryWhite,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = strings.verifyAndContinue,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = OnPrimaryWhite,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

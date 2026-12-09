@@ -27,18 +27,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,8 +57,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.i18n.PaySaathiStrings
+import com.example.core.share.SharedMessageError
 import com.example.domain.model.DataUiState
 import com.example.domain.model.MessageAnalysisRecord
 import com.example.domain.model.MessageExplanationResult
@@ -65,6 +74,8 @@ import com.example.ui.components.RiskVerdictCard
 import com.example.ui.theme.DeepDuskBlue
 import com.example.ui.theme.GlassBorderColor
 import com.example.ui.theme.OnPrimaryWhite
+import com.example.ui.theme.RiskAmberContainer
+import com.example.ui.theme.RiskAmberOnContainer
 import com.example.ui.theme.RiskGreenContainer
 import com.example.ui.theme.RiskGreenOnContainer
 import com.example.ui.theme.RiskRedContainer
@@ -80,15 +91,21 @@ fun MessageExplainerScreen(
     explainerState: OperationUiState<MessageExplanationResult>,
     historyState: DataUiState<List<MessageAnalysisRecord>>,
     isSpeaking: Boolean,
+    draftText: String,
+    isImportedFromMessages: Boolean,
+    shareError: SharedMessageError?,
+    onTextChange: (String) -> Unit,
+    onClearText: () -> Unit,
+    onDismissShareError: () -> Unit,
     onAnalyze: (rawText: String, bitmap: Bitmap?, sourceType: String) -> Unit,
     onReset: () -> Unit,
     onSpeak: (String) -> Unit,
     onStopSpeak: () -> Unit
 ) {
     val context = LocalContext.current
-    var textInput by remember { mutableStateOf("") }
     var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var showImportGuideDialog by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -100,14 +117,16 @@ fun MessageExplainerScreen(
         }
     }
 
-    val sampleScamText = "Dear customer, your bank account electricity bill is unpaid. Service will be disconnected today at 9 PM. Call manager immediately on 9876543210 to prevent action."
+    val sampleScamText =
+        "Dear customer, your bank account electricity bill is unpaid. Service will be disconnected today at 9 PM. Call manager immediately on 9876543210 to prevent action."
 
     AppBackground {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 640.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .testTag("explainer_lazy_list"),
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
@@ -165,7 +184,17 @@ fun MessageExplainerScreen(
                     }
                 }
 
-                // Input Card (Paste SMS or Pick Screenshot)
+                // Share Import Error Card (non-fatal, localized)
+                if (shareError != null) {
+                    item {
+                        ShareImportErrorCard(
+                            message = shareError.toLocalizedMessage(strings),
+                            onDismiss = onDismissShareError
+                        )
+                    }
+                }
+
+                // Input Card (Paste SMS, Import from Messages, or Pick Screenshot)
                 item {
                     GlassSurface(
                         modifier = Modifier.fillMaxWidth(),
@@ -175,14 +204,39 @@ fun MessageExplainerScreen(
                             modifier = Modifier.padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
+                            if (isImportedFromMessages) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = SkyTint,
+                                    border = BorderStroke(1.dp, DeepDuskBlue.copy(alpha = 0.3f)),
+                                    modifier = Modifier.testTag("imported_from_messages_badge")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.MarkEmailRead,
+                                            contentDescription = null,
+                                            tint = DeepDuskBlue,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = strings.importedFromMessagesBadge,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = DeepDuskBlue,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+
                             OutlinedTextField(
-                                value = textInput,
-                                onValueChange = {
-                                    textInput = it
-                                    onReset()
-                                },
+                                value = draftText,
+                                onValueChange = onTextChange,
                                 label = { Text(strings.pasteMessageLabel, style = MaterialTheme.typography.bodyLarge) },
-                                placeholder = { Text("Paste suspicious message here...", style = MaterialTheme.typography.bodyLarge) },
+                                placeholder = { Text(strings.pasteMessageHint, style = MaterialTheme.typography.bodyLarge) },
                                 minLines = 3,
                                 maxLines = 6,
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
@@ -192,14 +246,34 @@ fun MessageExplainerScreen(
                                 shape = RoundedCornerShape(20.dp)
                             )
 
+                            OutlinedButton(
+                                onClick = { showImportGuideDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("explainer_import_messages_button"),
+                                shape = CircleShape,
+                                border = BorderStroke(1.2.dp, DeepDuskBlue)
+                            ) {
+                                Icon(Icons.Default.Sms, contentDescription = null, tint = DeepDuskBlue)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = strings.importFromMessagesButton,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = DeepDuskBlue,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        textInput = sampleScamText
-                                        onReset()
+                                        onClearText()
+                                        onTextChange(sampleScamText)
                                     },
                                     modifier = Modifier
                                         .weight(1f)
@@ -208,7 +282,13 @@ fun MessageExplainerScreen(
                                     shape = CircleShape,
                                     border = BorderStroke(1.2.dp, DeepDuskBlue)
                                 ) {
-                                    Text("Use Sample", style = MaterialTheme.typography.bodySmall, color = DeepDuskBlue)
+                                    Text(
+                                        text = "Use Sample",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = DeepDuskBlue,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
 
                                 OutlinedButton(
@@ -222,7 +302,31 @@ fun MessageExplainerScreen(
                                 ) {
                                     Icon(Icons.Default.Image, contentDescription = null, tint = DeepDuskBlue)
                                     Spacer(Modifier.width(6.dp))
-                                    Text(strings.pickScreenshot, style = MaterialTheme.typography.bodySmall, color = DeepDuskBlue)
+                                    Text(
+                                        text = strings.pickScreenshot,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = DeepDuskBlue,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            if (draftText.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(
+                                        onClick = onClearText,
+                                        modifier = Modifier.testTag("explainer_clear_text_button")
+                                    ) {
+                                        Text(
+                                            text = strings.clearImportedText,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = DeepDuskBlue
+                                        )
+                                    }
                                 }
                             }
 
@@ -263,9 +367,9 @@ fun MessageExplainerScreen(
                             Button(
                                 onClick = {
                                     val sourceType = if (selectedBitmap != null) "SCREENSHOT" else "TEXT"
-                                    onAnalyze(textInput, selectedBitmap, sourceType)
+                                    onAnalyze(draftText, selectedBitmap, sourceType)
                                 },
-                                enabled = !isLoading && (textInput.isNotBlank() || selectedBitmap != null),
+                                enabled = !isLoading && (draftText.isNotBlank() || selectedBitmap != null),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 58.dp)
@@ -332,7 +436,8 @@ fun MessageExplainerScreen(
                         text = strings.homeActivityTitle,
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.testTag("explainer_history_heading")
                     )
                 }
 
@@ -364,6 +469,111 @@ fun MessageExplainerScreen(
             }
         }
     }
+
+    if (showImportGuideDialog) {
+        AlertDialog(
+            onDismissRequest = { showImportGuideDialog = false },
+            modifier = Modifier.testTag("import_messages_dialog"),
+            title = {
+                Text(
+                    text = strings.importMessagesDialogTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    strings.importMessagesSteps.forEach { step ->
+                        Text(
+                            text = step,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = TextPrimary
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = SkyTint,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = strings.importMessagesFallbackNote,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showImportGuideDialog = false },
+                    modifier = Modifier.testTag("import_messages_dialog_close"),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = DeepDuskBlue)
+                ) {
+                    Text(
+                        text = strings.importMessagesDialogDismiss,
+                        color = OnPrimaryWhite,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ShareImportErrorCard(
+    message: String,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = RiskAmberContainer,
+        border = BorderStroke(1.dp, RiskAmberOnContainer.copy(alpha = 0.25f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("share_import_error_card")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.WarningAmber,
+                contentDescription = null,
+                tint = RiskAmberOnContainer
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = RiskAmberOnContainer,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("share_import_error_dismiss")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Dismiss",
+                    tint = RiskAmberOnContainer
+                )
+            }
+        }
+    }
+}
+
+private fun SharedMessageError.toLocalizedMessage(strings: PaySaathiStrings): String = when (this) {
+    SharedMessageError.UNSUPPORTED_MIME_TYPE -> strings.shareErrorUnsupportedMime
+    SharedMessageError.MISSING_EXTRA_TEXT -> strings.shareErrorMissingText
+    SharedMessageError.EMPTY_MESSAGE -> strings.shareErrorEmptyMessage
+    SharedMessageError.OVERSIZED_MESSAGE -> strings.shareErrorOversized
+    SharedMessageError.MALFORMED_CONTENT -> strings.shareErrorMalformed
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,6 +27,7 @@ import com.example.core.i18n.LocalizedStrings
 import com.example.core.security.BiometricUnlockHelper
 import com.example.core.security.SecureSessionStore
 import com.example.core.security.configureAppCheck
+import com.example.core.share.SharedMessageImportCoordinator
 import com.example.data.ai.SaathiAiRepository
 import com.example.data.preferences.UserAccessibilityPrefs
 import com.example.data.preferences.UserPreferencesRepository
@@ -41,22 +43,54 @@ import com.example.viewmodel.PaySaathiViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
+
+    internal val shareCoordinator = SharedMessageImportCoordinator()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // App Check preserved exclusively for existing Firebase AI (Message Explainer Vision & Saathi Chat)
         configureAppCheck(this, intent)
 
+        if (savedInstanceState != null) {
+            shareCoordinator.restoreState(savedInstanceState)
+        }
+        shareCoordinator.handleIncomingIntent(
+            intent = intent,
+            isActivityRecreation = savedInstanceState != null
+        )
+
         enableEdgeToEdge()
 
         setContent {
-            PaySaathiRoot(activity = this)
+            PaySaathiRoot(
+                activity = this,
+                shareCoordinator = shareCoordinator
+            )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        configureAppCheck(this, intent)
+        shareCoordinator.handleIncomingIntent(
+            intent = intent,
+            isActivityRecreation = false
+        )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        shareCoordinator.saveState(outState)
     }
 }
 
 @Composable
-private fun PaySaathiRoot(activity: FragmentActivity) {
+private fun PaySaathiRoot(
+    activity: FragmentActivity,
+    shareCoordinator: SharedMessageImportCoordinator
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -180,6 +214,7 @@ private fun PaySaathiRoot(activity: FragmentActivity) {
                 )
                 PaySaathiAppShell(
                     viewModel = viewModel,
+                    shareCoordinator = shareCoordinator,
                     onSignedOut = {
                         isAppUnlocked = true
                     }

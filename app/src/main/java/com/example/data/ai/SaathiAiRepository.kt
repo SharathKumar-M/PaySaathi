@@ -8,7 +8,18 @@ import com.example.domain.model.MessageExplanationResult
 import com.example.domain.model.RiskLevel
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.APINotConfiguredException
+import com.google.firebase.ai.type.ContentBlockedException
+import com.google.firebase.ai.type.FirebaseAIException
+import com.google.firebase.ai.type.InvalidAPIKeyException
+import com.google.firebase.ai.type.PermissionMissingException
+import com.google.firebase.ai.type.PromptBlockedException
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ServiceDisabledException
+import com.google.firebase.ai.type.UnsupportedUserLocationException
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
@@ -18,7 +29,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
-class SaathiAiRepository {
+open class SaathiAiRepository {
 
     private val messageExplainerSchema = Schema.obj(
         properties = mapOf(
@@ -57,7 +68,7 @@ class SaathiAiRepository {
 
     private val explainerModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-3.8-flash",
+            modelName = "gemini-3.5-flash-lite",
             generationConfig = generationConfig {
                 responseMimeType = "application/json"
                 responseSchema = messageExplainerSchema
@@ -81,7 +92,7 @@ class SaathiAiRepository {
 
     private val assistantModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-3.8-flash",
+            modelName = "gemini-3.5-flash-lite",
             systemInstruction = content {
                 text(
                     """
@@ -99,7 +110,7 @@ class SaathiAiRepository {
         )
     }
 
-    suspend fun explainMessage(
+    open suspend fun explainMessage(
         rawMessage: String,
         screenshot: Bitmap?,
         language: AppLanguage
@@ -126,7 +137,9 @@ class SaathiAiRepository {
             }
 
             val response = withTimeout(60_000L) {
-                explainerModel.generateContent(inputContent)
+                retryTransientAiCalls {
+                    explainerModel.generateContent(inputContent)
+                }
             }
             val jsonString = response.text
                 ?: throw IllegalStateException("Saathi AI returned an empty response.")
@@ -166,13 +179,28 @@ class SaathiAiRepository {
                 )
             )
         } catch (e: TimeoutCancellationException) {
-            Log.e(TAG, "Message explanation timed out", e)
+            Log.e(TAG, "Message explanation timed out: exception=${e::class.java.simpleName}")
+            Result.failure(Exception("Analysis timed out after 60 seconds. Please check your connection and try again."))
+        } catch (e: RequestTimeoutException) {
+            Log.e(TAG, "Message explanation request timeout: exception=${e::class.java.simpleName}")
             Result.failure(Exception("Analysis timed out after 60 seconds. Please check your connection and try again."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Message explanation failed", e)
-            Result.failure(Exception(e.localizedMessage ?: "Could not analyze this message right now."))
+            val category = classifyAiException(e)
+            val safeMessage = sanitizeExceptionMessage(e.localizedMessage)
+            Log.e(
+                TAG,
+                "Message explanation failed: exception=${e::class.java.simpleName}, category=$category, message=$safeMessage"
+            )
+            val userErrorMessage = when {
+                category.contains("RESOURCE_EXHAUSTED") || category.contains("SERVICE_UNAVAILABLE") ->
+                    "Our safety analysis service is temporarily busy. Your message is safe in this screen. Please try again shortly."
+                category.contains("PERMISSION") || category.contains("403") ->
+                    "Firebase permission denied or App Check attestation failed. Please check your App Check debug token registration in Firebase Console."
+                else -> safeMessage.ifBlank { "Could not analyze this message right now." }
+            }
+            Result.failure(Exception(userErrorMessage))
         }
     }
 
@@ -196,11 +224,13 @@ class SaathiAiRepository {
         val accumulated = StringBuilder()
         try {
             withTimeout(60_000L) {
-                assistantModel.generateContentStream(prompt).collect { chunk ->
-                    val delta = chunk.text.orEmpty()
-                    if (delta.isNotEmpty()) {
-                        accumulated.append(delta)
-                        emit(accumulated.toString())
+                retryTransientAiCalls {
+                    assistantModel.generateContentStream(prompt).collect { chunk ->
+                        val delta = chunk.text.orEmpty()
+                        if (delta.isNotEmpty()) {
+                            accumulated.append(delta)
+                            emit(accumulated.toString())
+                        }
                     }
                 }
             }
@@ -208,14 +238,82 @@ class SaathiAiRepository {
                 throw IllegalStateException("Saathi returned an empty reply.")
             }
         } catch (e: TimeoutCancellationException) {
-            Log.e(TAG, "Saathi streaming timed out", e)
+            Log.e(TAG, "Saathi streaming timed out: exception=${e::class.java.simpleName}")
+            throw Exception("Saathi took too long to reply. Please try again.")
+        } catch (e: RequestTimeoutException) {
+            Log.e(TAG, "Saathi streaming request timeout: exception=${e::class.java.simpleName}")
             throw Exception("Saathi took too long to reply. Please try again.")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Saathi streaming failed", e)
-            throw Exception(e.localizedMessage ?: "Saathi could not respond right now.")
+            val category = classifyAiException(e)
+            val safeMessage = sanitizeExceptionMessage(e.localizedMessage)
+            Log.e(
+                TAG,
+                "Saathi streaming failed: exception=${e::class.java.simpleName}, category=$category, message=$safeMessage"
+            )
+            val userErrorMessage = when {
+                category.contains("RESOURCE_EXHAUSTED") || category.contains("SERVICE_UNAVAILABLE") ->
+                    "Our safety analysis service is temporarily busy. Your message is safe in this screen. Please try again shortly."
+                category.contains("PERMISSION") || category.contains("403") ->
+                    "Firebase permission denied or App Check attestation failed. Please check your App Check debug token registration."
+                else -> safeMessage.ifBlank { "Saathi could not respond right now." }
+            }
+            throw Exception(userErrorMessage)
         }
+    }
+
+    internal suspend fun <T> retryTransientAiCalls(block: suspend () -> T): T {
+        val maxRetries = 2
+        val delays = listOf(2000L, 5000L)
+        var attempt = 0
+        while (true) {
+            try {
+                return block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val category = classifyAiException(e)
+                val isTransient = category.contains("RESOURCE_EXHAUSTED") || category.contains("SERVICE_UNAVAILABLE")
+                if (isTransient && attempt < maxRetries) {
+                    val delayMs = delays[attempt]
+                    attempt++
+                    Log.w(TAG, "Transient AI error (${e::class.java.simpleName}, category=$category). Retrying attempt $attempt in ${delayMs}ms...")
+                    kotlinx.coroutines.delay(delayMs)
+                } else {
+                    throw e
+                }
+            }
+        }
+    }
+
+    internal fun classifyAiException(e: Exception): String {
+        val msg = e.localizedMessage?.lowercase().orEmpty()
+        return when {
+            e is QuotaExceededException || msg.contains("429") || msg.contains("resource_exhausted") || msg.contains("quota") || msg.contains("rate limit") ->
+                "RESOURCE_EXHAUSTED (429)"
+            msg.contains("overloaded") || msg.contains("503") || msg.contains("unavailable") || msg.contains("service unavailable") ->
+                "SERVICE_UNAVAILABLE (503)"
+            e is InvalidAPIKeyException || msg.contains("api_key") || msg.contains("invalid key") ->
+                "API_KEY_INVALID (400/403)"
+            e is ServiceDisabledException || e is APINotConfiguredException || e is PermissionMissingException || msg.contains("403") || msg.contains("permission_denied") || msg.contains("permission denied") ->
+                "PERMISSION_MISSING (403)"
+            e is ServerException -> "SERVER_ERROR (non-200)"
+            e is PromptBlockedException -> "PROMPT_BLOCKED"
+            e is ContentBlockedException -> "CONTENT_BLOCKED"
+            e is RequestTimeoutException || e is TimeoutCancellationException -> "REQUEST_TIMEOUT"
+            e is FirebaseAIException -> "FIREBASE_AI_ERROR"
+            else -> "NON_FIREBASE_ERROR"
+        }
+    }
+
+    internal fun sanitizeExceptionMessage(message: String?): String {
+        if (message.isNullOrBlank()) return ""
+        return message
+            .replace(Regex("AIza[0-9A-Za-z\\-_]{20,}"), "[REDACTED_KEY]")
+            .replace(Regex("Bearer\\s+[A-Za-z0-9\\-._~+/]+=*", RegexOption.IGNORE_CASE), "Bearer [REDACTED]")
+            .replace(Regex("eyJ[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+"), "[REDACTED_JWT]")
+            .take(300)
     }
 
     private companion object {

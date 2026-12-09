@@ -28,16 +28,26 @@ object FraudRiskEngine {
 
     fun parseUpiQr(rawValue: String): UpiQrPayload? {
         val trimmed = rawValue.trim()
-        if (!trimmed.lowercase().startsWith("upi://")) return null
+        if (trimmed.isBlank()) return null
 
-        val questionMarkIndex = trimmed.indexOf('?')
-        if (questionMarkIndex == -1) return null
+        val lower = trimmed.lowercase()
+        val hasUpiScheme = lower.startsWith("upi://") || lower.startsWith("upi:") || lower.startsWith("payto://")
+        val hasPaParam = lower.contains("pa=") || lower.contains("payeeaddress=") || lower.contains("vpa=")
 
-        val queryString = trimmed.substring(questionMarkIndex + 1)
-        if (queryString.isBlank()) return null
+        if (!hasUpiScheme && !hasPaParam) return null
+
+        val queryString = if (trimmed.contains('?')) {
+            trimmed.substring(trimmed.indexOf('?') + 1)
+        } else if (trimmed.contains('/')) {
+            val idx = trimmed.indexOf("pay/")
+            if (idx != -1) trimmed.substring(idx + 4) else trimmed
+        } else {
+            trimmed
+        }
 
         val params = mutableMapOf<String, String>()
-        queryString.split("&").forEach { pair ->
+        val delimiters = charArrayOf('&', ';', ',')
+        queryString.split(*delimiters).forEach { pair ->
             val parts = pair.split("=", limit = 2)
             if (parts.size == 2) {
                 val key = parts[0].trim().lowercase()
@@ -51,24 +61,31 @@ object FraudRiskEngine {
             }
         }
 
-        val pa = params["pa"]?.trim().orEmpty()
+        val pa = params["pa"]?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: params["payeeaddress"]?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: params["vpa"]?.trim()
+            ?.takeIf { it.isNotBlank() }
+            .orEmpty()
+
         if (pa.isBlank()) return null
 
-        val rawCu = params["cu"]?.trim().orEmpty()
+        val rawCu = params["cu"]?.trim() ?: params["currency"]?.trim().orEmpty()
         val currencySupplied = rawCu.isNotBlank()
         val currencyVal = if (currencySupplied) rawCu.uppercase() else "INR"
 
         return UpiQrPayload(
             upiId = pa,
-            payeeName = params["pn"]?.trim().orEmpty(),
-            amount = params["am"]?.trim().orEmpty(),
+            payeeName = params["pn"]?.trim() ?: params["payeename"]?.trim().orEmpty(),
+            amount = params["am"]?.trim() ?: params["amount"]?.trim().orEmpty(),
             currency = currencyVal,
             currencySuppliedInQr = currencySupplied,
-            merchantCategoryCode = params["mc"]?.trim().orEmpty(),
-            transactionRef = params["tr"]?.trim().orEmpty(),
-            note = params["tn"]?.trim().orEmpty(),
+            merchantCategoryCode = params["mc"]?.trim() ?: params["merchantcode"]?.trim().orEmpty(),
+            transactionRef = params["tr"]?.trim() ?: params["transactionref"]?.trim().orEmpty(),
+            note = params["tn"]?.trim() ?: params["note"]?.trim() ?: params["transactionnote"]?.trim().orEmpty(),
             paymentMode = params["mode"]?.trim().orEmpty(),
-            orgId = params["orgid"]?.trim().orEmpty(),
+            orgId = params["orgid"]?.trim() ?: params["org_id"]?.trim().orEmpty(),
             sign = params["sign"]?.trim().orEmpty(),
             url = params["url"]?.trim().orEmpty(),
             rawUri = trimmed

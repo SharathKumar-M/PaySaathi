@@ -25,6 +25,7 @@ firebase-service-account.json
 # Firebase private credentials
 firebase-service-account.json
 **/firebase-service-account.json
+google-services.json
 
 # Environment files
 .env
@@ -46,5 +47,9 @@ __pycache__/
 backend/data/
 
 .idea/
+
+
+# User-uploaded evidence and local storage
+backend/storage/
 # PaySaathi private evidence storage
 backend/storage/

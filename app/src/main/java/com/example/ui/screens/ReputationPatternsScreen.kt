@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import com.example.core.i18n.PaySaathiStrings
 import com.example.domain.model.DataUiState
 import com.example.domain.model.FraudPatternCount
+import com.example.domain.model.ReportRiskLevel
+import com.example.domain.model.ScamCategories
 import com.example.domain.model.ScamReputationRecord
 import com.example.ui.components.AppBackground
 import com.example.ui.components.FriendlyEmptyCard
@@ -54,8 +56,14 @@ import com.example.ui.components.FriendlyErrorCard
 import com.example.ui.components.GlassSurface
 import com.example.ui.components.ReputationPatterns3D
 import com.example.ui.theme.DeepDuskBlue
-import com.example.ui.theme.GlassBorderColor
 import com.example.ui.theme.OnPrimaryWhite
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RiskAmberAccent
+import com.example.ui.theme.RiskAmberContainer
+import com.example.ui.theme.RiskAmberOnContainer
+import com.example.ui.theme.RiskGreenContainer
+import com.example.ui.theme.RiskGreenOnContainer
+import com.example.ui.theme.RiskRedAccent
 import com.example.ui.theme.RiskRedContainer
 import com.example.ui.theme.RiskRedOnContainer
 import com.example.ui.theme.SkyTint
@@ -201,32 +209,63 @@ fun ReputationPatternsScreen(
                     }
                     is ReputationLookupState.Found -> {
                         val record = lookupState.record
+                        val (bg, fg, borderColor) = when (record.reportRiskLevel) {
+                            ReportRiskLevel.HIGH_REPORT_BASED_RISK ->
+                                Triple(RiskRedContainer, RiskRedOnContainer, RiskRedAccent)
+                            ReportRiskLevel.CAUTION ->
+                                Triple(RiskAmberContainer, RiskAmberOnContainer, RiskAmberAccent)
+                            else ->
+                                Triple(RiskAmberContainer, RiskAmberOnContainer, WarningAmber)
+                        }
                         item {
                             Surface(
                                 shape = RoundedCornerShape(24.dp),
-                                color = RiskRedContainer,
-                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error),
+                                color = bg,
+                                border = BorderStroke(1.5.dp, borderColor),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
+                                Column(
                                     modifier = Modifier.padding(20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Icon(Icons.Default.Dangerous, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(32.dp))
-                                    Column {
-                                        Text(
-                                            text = "${record.reportCount} Community Report(s)",
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = RiskRedOnContainer,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "Category: ${record.primaryCategory}",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = RiskRedOnContainer
-                                        )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.Dangerous, contentDescription = null, tint = borderColor, modifier = Modifier.size(32.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Reported by ${record.uniqueReporters} different PaySaathi users.",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = fg,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "Category: ${ScamCategories.displayLabel(record.primaryCategory)}",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = fg
+                                            )
+                                        }
                                     }
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Surface(shape = CircleShape, color = PureWhite) {
+                                            Text(
+                                                text = record.reportRiskLevel.name,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = fg,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = strings.validationDisclaimer,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = fg
+                                    )
                                 }
                             }
                         }
@@ -258,6 +297,12 @@ fun ReputationPatternsScreen(
                             }
                         } else {
                             items(list, key = { it.identifierDisplay }) { rep ->
+                                val (badgeBg, badgeFg) = when (rep.reportRiskLevel) {
+                                    ReportRiskLevel.HIGH_REPORT_BASED_RISK -> RiskRedContainer to RiskRedOnContainer
+                                    ReportRiskLevel.CAUTION -> RiskAmberContainer to RiskAmberOnContainer
+                                    ReportRiskLevel.LOW_REPORTS -> RiskAmberContainer to RiskAmberOnContainer
+                                    ReportRiskLevel.NO_REPORTS -> RiskGreenContainer to RiskGreenOnContainer
+                                }
                                 GlassSurface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(20.dp)
@@ -269,7 +314,10 @@ fun ReputationPatternsScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
                                             Text(
                                                 text = rep.identifierDisplay,
                                                 style = MaterialTheme.typography.titleMedium,
@@ -277,19 +325,20 @@ fun ReputationPatternsScreen(
                                                 color = TextPrimary
                                             )
                                             Text(
-                                                text = rep.primaryCategory,
-                                                style = MaterialTheme.typography.bodyLarge,
+                                                text = ScamCategories.displayLabel(rep.primaryCategory),
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 color = TextSecondary
                                             )
                                         }
+                                        Spacer(Modifier.width(8.dp))
                                         Surface(
                                             shape = CircleShape,
-                                            color = RiskRedContainer
+                                            color = badgeBg
                                         ) {
                                             Text(
-                                                text = "${rep.reportCount} reports",
+                                                text = "${rep.uniqueReporters} users",
                                                 style = MaterialTheme.typography.labelMedium,
-                                                color = RiskRedOnContainer,
+                                                color = badgeFg,
                                                 fontWeight = FontWeight.Bold,
                                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                                             )

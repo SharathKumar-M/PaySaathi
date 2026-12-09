@@ -1,20 +1,24 @@
 package com.example.viewmodel
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.evidence.EvidenceFileHelper
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.TextSizeOption
 import com.example.core.security.AppLockSettings
 import com.example.core.security.PrivacyMasker
 import com.example.core.security.SecureSessionStore
+import com.example.core.share.SharedMessageError
 import com.example.data.ai.SaathiAiRepository
 import com.example.data.preferences.UserAccessibilityPrefs
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.repository.PaySaathiBackendRepository
 import com.example.domain.model.AuthSession
 import com.example.domain.model.DataUiState
+import com.example.domain.model.EvidenceValidationReportResult
 import com.example.domain.model.FraudPatternCount
 import com.example.domain.model.IdentifierType
 import com.example.domain.model.IncidentReportRecord
@@ -26,13 +30,17 @@ import com.example.domain.model.PressureFlag
 import com.example.domain.model.SaathiChatMessage
 import com.example.domain.model.ScamGymProgressRecord
 import com.example.domain.model.ScamReputationRecord
+import com.example.domain.model.SelectedEvidenceItem
+import com.example.domain.model.ValidationFieldError
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -51,6 +59,12 @@ sealed interface OperationUiState<out T> {
     data class Success<T>(val data: T) : OperationUiState<T>
     data class Error(val message: String) : OperationUiState<Nothing>
 }
+
+data class ExplainerDraftState(
+    val text: String = "",
+    val isImportedFromMessages: Boolean = false,
+    val shareError: SharedMessageError? = null
+)
 
 class PaySaathiViewModel(
     private val repository: PaySaathiBackendRepository,
@@ -102,18 +116,23 @@ class PaySaathiViewModel(
     val isSavingCheck: StateFlow<Boolean> = _isSavingCheck.asStateFlow()
 
     // Message Explainer State
+    private val _explainerDraft = MutableStateFlow(ExplainerDraftState())
+    val explainerDraft: StateFlow<ExplainerDraftState> = _explainerDraft.asStateFlow()
+
     private val _explainerState = MutableStateFlow<OperationUiState<MessageExplanationResult>>(OperationUiState.Idle)
     val explainerState: StateFlow<OperationUiState<MessageExplanationResult>> = _explainerState.asStateFlow()
 
     private val _explainerSaved = MutableStateFlow(false)
     val explainerSaved: StateFlow<Boolean> = _explainerSaved.asStateFlow()
 
-    // After Kit Report Submission State
+    // After Kit Report Submission & Automated Evidence Validation State
     private val _isSubmittingReport = MutableStateFlow(false)
     val isSubmittingReport: StateFlow<Boolean> = _isSubmittingReport.asStateFlow()
 
-    private val _reportFeedback = MutableStateFlow<String?>(null)
-    val reportFeedback: StateFlow<String?> = _reportFeedback.asStateFlow()
+    private val _evidenceValidationState =
+        MutableStateFlow<OperationUiState<EvidenceValidationReportResult>>(OperationUiState.Idle)
+    val evidenceValidationState: StateFlow<OperationUiState<EvidenceValidationReportResult>> =
+        _evidenceValidationState.asStateFlow()
 
     // Reputation Lookup State
     private val _reputationLookup = MutableStateFlow<ReputationLookupState>(ReputationLookupState.Idle)
@@ -302,6 +321,49 @@ class PaySaathiViewModel(
         }
     }
 
+    fun applyImportedMessage(message: String) {
+        _explainerDraft.value = ExplainerDraftState(
+            text = message,
+            isImportedFromMessages = true,
+            shareError = null
+        )
+        resetMessageExplainer()
+    }
+
+    fun updateExplainerText(newText: String) {
+        _explainerDraft.update { current ->
+            current.copy(
+                text = newText,
+                isImportedFromMessages = current.isImportedFromMessages && newText.isNotBlank(),
+                shareError = null
+            )
+        }
+        resetMessageExplainer()
+    }
+
+    fun clearExplainerText() {
+        _explainerDraft.update { current ->
+            current.copy(
+                text = "",
+                isImportedFromMessages = false,
+                shareError = null
+            )
+        }
+        resetMessageExplainer()
+    }
+
+    fun showShareImportError(error: SharedMessageError) {
+        _explainerDraft.update { current ->
+            current.copy(shareError = error)
+        }
+    }
+
+    fun dismissShareImportError() {
+        _explainerDraft.update { current ->
+            current.copy(shareError = null)
+        }
+    }
+
     fun resetMessageExplainer() {
         _explainerState.value = OperationUiState.Idle
         _explainerSaved.value = false
@@ -322,46 +384,158 @@ class PaySaathiViewModel(
         }
     }
 
-    // --- AFTER KIT INCIDENT REPORTING ---
+    // --- AFTER KIT INCIDENT REPORTING (PHASE 10 AUTOMATED EVIDENCE VALIDATION) ---
 
-    fun submitIncidentReport(
+    fun submitValidatedIncidentReport(
+        context: Context,
         suspectIdentifier: String,
         identifierType: IdentifierType,
         scamCategory: String,
+        incidentDatetimeIso: String?,
         rawDescription: String,
+        paymentMade: Boolean,
         amountLostText: String,
+        transactionReference: String,
         shareToReputation: Boolean,
+        evidenceItems: List<SelectedEvidenceItem>,
         onSuccess: () -> Unit
     ) {
         if (_isSubmittingReport.value) return
-        if (suspectIdentifier.isBlank()) {
-            _reportFeedback.value = "Please enter the suspicious UPI ID, phone number, or handle."
+
+        val cleanId = suspectIdentifier.trim()
+        if (cleanId.isBlank()) {
+            _evidenceValidationState.value = OperationUiState.Success(
+                EvidenceValidationReportResult(
+                    validationPassed = false,
+                    reportSaved = false,
+                    errors = listOf(
+                        ValidationFieldError(
+                            field = "suspect_identifier",
+                            code = "MISSING_IDENTIFIER",
+                            message = "Please enter the suspicious UPI ID or phone number."
+                        )
+                    )
+                )
+            )
             return
         }
-        val amountLost = amountLostText.trim().toDoubleOrNull() ?: 0.0
 
+        if (identifierType != IdentifierType.UPI && identifierType != IdentifierType.PHONE) {
+            _evidenceValidationState.value = OperationUiState.Success(
+                EvidenceValidationReportResult(
+                    validationPassed = false,
+                    reportSaved = false,
+                    errors = listOf(
+                        ValidationFieldError(
+                            field = "identifier_type",
+                            code = "INVALID_IDENTIFIER_TYPE",
+                            message = "Identifier type must be UPI or PHONE."
+                        )
+                    )
+                )
+            )
+            return
+        }
+
+        val parsedAmount: Double? = if (paymentMade) {
+            val amt = amountLostText.trim().toDoubleOrNull()
+            if (amt == null || amt <= 0.0) {
+                _evidenceValidationState.value = OperationUiState.Success(
+                    EvidenceValidationReportResult(
+                        validationPassed = false,
+                        reportSaved = false,
+                        errors = listOf(
+                            ValidationFieldError(
+                                field = "amount_lost_inr",
+                                code = "INVALID_AMOUNT",
+                                message = "Enter the positive amount lost in INR for a completed payment."
+                            )
+                        )
+                    )
+                )
+                return
+            }
+            amt
+        } else {
+            amountLostText.trim().takeIf { it.isNotBlank() }?.toDoubleOrNull()
+        }
+
+        if (evidenceItems.isEmpty()) {
+            _evidenceValidationState.value = OperationUiState.Success(
+                EvidenceValidationReportResult(
+                    validationPassed = false,
+                    reportSaved = false,
+                    errors = listOf(
+                        ValidationFieldError(
+                            field = "evidence_file",
+                            code = "MISSING_EVIDENCE_FILE",
+                            message = if (paymentMade) {
+                                "Please attach a payment receipt or UPI QR image."
+                            } else {
+                                "Please attach at least one supporting evidence image (QR, chat, SMS, or call screenshot)."
+                            }
+                        )
+                    )
+                )
+            )
+            return
+        }
+
+        val appContext = context.applicationContext
         viewModelScope.launch {
             _isSubmittingReport.value = true
-            _reportFeedback.value = null
-            val res = repository.submitIncidentReport(
-                suspectIdentifier = suspectIdentifier,
-                identifierType = identifierType,
-                scamCategory = scamCategory,
-                rawDescription = rawDescription,
-                amountLostInr = amountLost,
-                shareToReputation = shareToReputation
-            )
+            _evidenceValidationState.value = OperationUiState.Loading
+
+            val preparedRes = withContext(Dispatchers.IO) {
+                EvidenceFileHelper.prepareUploadFiles(appContext, evidenceItems)
+            }
+
+            if (preparedRes.isFailure) {
+                _isSubmittingReport.value = false
+                val msg = preparedRes.exceptionOrNull()?.localizedMessage
+                    ?: "Could not prepare selected evidence images for upload."
+                _evidenceValidationState.value = OperationUiState.Error(msg)
+                return@launch
+            }
+
+            val preparedUploads = preparedRes.getOrThrow()
+            val res = withContext(Dispatchers.IO) {
+                repository.validateAndSubmitIncident(
+                    suspectIdentifier = cleanId,
+                    identifierType = identifierType,
+                    scamCategory = scamCategory,
+                    incidentDatetimeIso = incidentDatetimeIso,
+                    rawDescription = rawDescription,
+                    paymentMade = paymentMade,
+                    amountLostInr = parsedAmount,
+                    transactionReference = transactionReference,
+                    shareToReputation = shareToReputation,
+                    preparedUploads = preparedUploads
+                )
+            }
+
             _isSubmittingReport.value = false
             res.fold(
-                onSuccess = {
-                    _reportFeedback.value = "Incident report saved securely. Sensitive numbers were automatically masked."
-                    onSuccess()
-                    repository.fetchIncidentReports().onSuccess { _incidentReports.value = DataUiState.Success(it) }
-                    repository.fetchCommunityReputation().onSuccess { _communityReputation.value = DataUiState.Success(it) }
-                    repository.fetchFraudPatterns().onSuccess { _fraudPatterns.value = it }
+                onSuccess = { validationResult ->
+                    _evidenceValidationState.value = OperationUiState.Success(validationResult)
+                    if (validationResult.validationPassed && validationResult.reportSaved) {
+                        evidenceItems.forEach { item ->
+                            EvidenceFileHelper.deleteCaptureUriIfPrivateCache(appContext, item.uriString)
+                        }
+                        onSuccess()
+                        repository.fetchIncidentReports().onSuccess { _incidentReports.value = DataUiState.Success(it) }
+                        repository.fetchCommunityReputation().onSuccess { _communityReputation.value = DataUiState.Success(it) }
+                        repository.fetchFraudPatterns().onSuccess { _fraudPatterns.value = it }
+                        val currentLookup = _reputationLookup.value
+                        if (currentLookup is ReputationLookupState.Found || currentLookup is ReputationLookupState.NotReported) {
+                            searchScamReputation(cleanId)
+                        }
+                    }
                 },
                 onFailure = { err ->
-                    _reportFeedback.value = err.localizedMessage ?: "Failed to save incident report."
+                    _evidenceValidationState.value = OperationUiState.Error(
+                        err.localizedMessage ?: "Failed to validate and submit report."
+                    )
                 }
             )
         }
@@ -375,8 +549,8 @@ class PaySaathiViewModel(
         }
     }
 
-    fun clearReportFeedback() {
-        _reportFeedback.value = null
+    fun clearEvidenceValidationState() {
+        _evidenceValidationState.value = OperationUiState.Idle
     }
 
     // --- REPUTATION DATABASE LOOKUP ---

@@ -50,6 +50,17 @@ android {
     }
   }
 
+  val releaseBackendUrl = (project.findProperty("PAYSAATHI_RELEASE_BACKEND_URL") as? String)
+    ?.trim()
+    ?.takeIf {
+      it.startsWith("https://") &&
+        !it.contains("127.0.0.1") &&
+        !it.contains("localhost", ignoreCase = true) &&
+        !it.contains("10.0.2.2")
+    }
+    ?.let { if (it.endsWith("/")) it else "$it/" }
+    ?: "https://api.paysaathi.in/"
+
   buildTypes {
     release {
       isCrunchPngs = false
@@ -61,10 +72,13 @@ android {
       )
 
       signingConfig = signingConfigs.getByName("release")
+      buildConfigField("String", "RELEASE_BACKEND_URL", "\"$releaseBackendUrl\"")
     }
 
     debug {
       signingConfig = signingConfigs.getByName("debugConfig")
+      buildConfigField("String", "DEBUG_PHYSICAL_BACKEND_URL", "\"http://172.30.211.20:8001/\"")
+      buildConfigField("String", "DEBUG_EMULATOR_BACKEND_URL", "\"http://10.0.2.2:8001/\"")
     }
   }
 
@@ -151,8 +165,8 @@ dependencies {
   // Firebase
   implementation(libs.firebase.auth)
   implementation(libs.firebase.ai)
-  implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
+  debugImplementation(libs.firebase.appcheck.debug)
+  releaseImplementation(libs.firebase.appcheck.recaptcha)
 
   implementation(libs.libphonenumber)
   implementation(libs.androidx.biometric)
@@ -187,4 +201,15 @@ dependencies {
 
   // KSP
   ksp(libs.moshi.kotlin.codegen)
+
+  // ... other androidx dependencies
+
+  // Import the BoM for the Firebase platform
+  implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+
+  // Add the dependencies for the Firebase AI Logic and App Check libraries
+  // When using the BoM, you don't specify versions in Firebase library dependencies
+  implementation("com.google.firebase:firebase-ai")
+  implementation("com.google.firebase:firebase-appcheck-debug")
 }
+
