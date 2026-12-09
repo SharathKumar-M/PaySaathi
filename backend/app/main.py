@@ -1,6 +1,10 @@
 from contextlib import asynccontextmanager
+import hashlib
 import json
 import os
+import re
+import secrets
+import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
@@ -8,10 +12,12 @@ from typing import List, Optional
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+import requests
 from pydantic import BaseModel, Field
 from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from firebase_admin import auth as fb_auth
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[1] / ".env")
 
@@ -22,6 +28,7 @@ from .ml.fraud_model import fraud_engine  # noqa: E402
 from .models import (  # noqa: E402
     IncidentReport,
     MessageAnalysis,
+    OtpChallenge,
     PaymentCheck,
     RefreshSession,
     ScamGymProgress,
@@ -40,6 +47,7 @@ from .security import (  # noqa: E402
     validate_security_config,
 )
 
+logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -84,6 +92,18 @@ class RefreshTokenPayload(BaseModel):
 
 class LogoutPayload(BaseModel):
     refresh_token: str = Field(..., min_length=16, max_length=256)
+
+
+class DemoOtpRequestPayload(BaseModel):
+    phone_e164: str = Field(..., min_length=5, max_length=24)
+
+
+class DemoOtpVerifyPayload(BaseModel):
+    phone_e164: str = Field(..., min_length=5, max_length=24)
+    otp: str = Field(..., min_length=6, max_length=6)
+    display_name: Optional[str] = Field(None, max_length=120)
+    preferred_language: Optional[str] = Field("en", pattern="^(en|hi|kn)$")
+    device_label: Optional[str] = Field("Android Device", max_length=120)
 
 
 class UserProfileUpdatePayload(BaseModel):
@@ -174,6 +194,113 @@ def health_check():
         "status": "ok",
         "service": "paysaathi-fastapi",
         "auth_mode": "firebase_auth_jwt",
+    }
+
+
+# --- Development Demo Phone OTP Authentication ---
+
+@app.post("/api/v1/auth/demo-otp/request")
+def request_demo_otp(payload: DemoOtpRequestPayload, db: Session = Depends(get_db)):
+    env = os.getenv("PAYSAATHI_ENV", "development").strip().lower()
+    enabled = os.getenv("PAYSAATHI_DEMO_OTP_ENABLED", "false").strip().lower() in ("true", "1", "yes")
+
+    if env == "production" or not enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo OTP authentication is disabled in this environment.",
+        )
+
+    configured_code = os.getenv("PAYSAATHI_DEMO_OTP_CODE", "123456").strip()
+
+    try:
+        norm_phone, _ = normalize_phone_e164(payload.phone_e164)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    return {
+        "status": "success",
+        "message": "Development demo OTP generated successfully.",
+        "demo_otp": configured_code,
+        "phone_e164": norm_phone,
+    }
+
+
+@app.post("/api/v1/auth/demo-otp/verify")
+def verify_demo_otp(payload: DemoOtpVerifyPayload, db: Session = Depends(get_db)):
+    env = os.getenv("PAYSAATHI_ENV", "development").strip().lower()
+    enabled = os.getenv("PAYSAATHI_DEMO_OTP_ENABLED", "false").strip().lower() in ("true", "1", "yes")
+
+    if env == "production" or not enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo OTP authentication is disabled in this environment.",
+        )
+
+    configured_code = os.getenv("PAYSAATHI_DEMO_OTP_CODE", "123456").strip()
+
+    try:
+        norm_phone, detected_country = normalize_phone_e164(payload.phone_e164)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    if not secrets.compare_digest(payload.otp.strip(), configured_code):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code. Please enter the correct demo OTP.",
+        )
+
+    user = db.query(User).filter(User.phone_e164 == norm_phone).first()
+    is_new_user = user is None
+    now = utcnow()
+    clean_name = (payload.display_name or "").strip() or "PaySaathi Member"
+    clean_lang = payload.preferred_language or "en"
+
+    if user is None:
+        user = User(
+            phone_e164=norm_phone,
+            country_iso=detected_country,
+            display_name=clean_name,
+            preferred_language=clean_lang,
+            is_phone_verified=True,
+            last_login_at=now,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    else:
+        user.is_phone_verified = True
+        user.last_login_at = now
+        if clean_name and (user.display_name == "PaySaathi Member" or not user.display_name):
+            user.display_name = clean_name
+        if payload.preferred_language:
+            user.preferred_language = clean_lang
+        db.commit()
+        db.refresh(user)
+
+    access_token, expires_in_seconds = create_access_token(user.id, user.phone_e164)
+    raw_refresh_token = generate_refresh_token()
+    session = RefreshSession(
+        user_id=user.id,
+        token_hash=hash_refresh_token(raw_refresh_token),
+        device_label=(payload.device_label or "Android Device")[:120],
+        expires_at=now + timedelta(days=get_refresh_token_ttl_days()),
+    )
+    db.add(session)
+    db.commit()
+
+    return {
+        "access_token": access_token,
+        "refresh_token": raw_refresh_token,
+        "token_type": "Bearer",
+        "expires_in_seconds": expires_in_seconds,
+        "is_new_user": is_new_user,
+        "user": _user_to_dict(user),
     }
 
 
