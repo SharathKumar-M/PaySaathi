@@ -20,14 +20,8 @@ import com.example.data.repository.PaySaathiBackendRepository
 import com.example.domain.model.AuthSession
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.auth.PhoneAuthCredential
-import com.google.firebase.auth.PhoneAuthOptions
-import com.google.firebase.auth.PhoneAuthProvider
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +30,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import java.util.concurrent.TimeUnit
 
 enum class PhoneAuthStep {
     PHONE_ENTRY,
@@ -49,16 +42,13 @@ data class PhoneAuthUiState(
     val phoneInput: String = "",
     val displayNameInput: String = "",
     val validation: PhoneValidationResult = PhoneValidationResult(isValid = false),
-    val verificationId: String = "",
-    val resendToken: PhoneAuthProvider.ForceResendingToken? = null,
     val verifiedE164: String = "",
     val maskedPhone: String = "",
     val otpCode: String = "",
-    val isSendingOtp: Boolean = false,
-    val isVerifyingOtp: Boolean = false,
+    val isRequestingDemoOtp: Boolean = false,
+    val isVerifyingDemoOtp: Boolean = false,
+    val developmentDemoCode: String? = null,
     val isSigningInWithGoogle: Boolean = false,
-    val resendSecondsRemaining: Int = 0,
-    val expiresSecondsRemaining: Int = 0,
     val errorMessage: String? = null,
     val infoMessage: String? = null
 )
@@ -77,9 +67,6 @@ class AuthViewModel(
 
     private val _uiState = MutableStateFlow(PhoneAuthUiState())
     val uiState: StateFlow<PhoneAuthUiState> = _uiState.asStateFlow()
-
-    private var resendTimerJob: Job? = null
-    private var expiresTimerJob: Job? = null
 
     val fastApiBaseUrl: String get() = preferences.value.fastApiBaseUrl
 
@@ -118,21 +105,118 @@ class AuthViewModel(
         }
     }
 
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null, infoMessage = null) }
-    }
-
     fun onDisplayNameChanged(name: String) {
-        _uiState.update { it.copy(displayNameInput = name.take(60)) }
+        _uiState.update { it.copy(displayNameInput = name.take(60), errorMessage = null) }
     }
 
     fun onOtpChanged(raw: String) {
         val digits = raw.filter { it.isDigit() }.take(6)
+        _uiState.update { it.copy(otpCode = digits, errorMessage = null) }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(errorMessage = null, infoMessage = null) }
+    }
+
+    fun requestDemoOtp(onAuthenticated: (AuthSession) -> Unit) {
+        val state = _uiState.value
+        if (!state.validation.isValid) {
+            _uiState.update { it.copy(errorMessage = state.validation.errorMessage ?: "Enter a valid phone number.") }
+            return
+        }
+        val e164 = state.validation.e164 ?: return
+        if (state.isRequestingDemoOtp || state.isVerifyingDemoOtp || state.isSigningInWithGoogle) return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isRequestingDemoOtp = true,
+                    errorMessage = null,
+                    infoMessage = null,
+                    verifiedE164 = e164,
+                    maskedPhone = maskPhone(e164)
+                )
+            }
+
+            val result = repository.requestDemoOtp(e164)
+            result.fold(
+                onSuccess = { code ->
+                    _uiState.update {
+                        it.copy(
+                            isRequestingDemoOtp = false,
+                            developmentDemoCode = code,
+                            step = PhoneAuthStep.OTP_VERIFICATION,
+                            infoMessage = "Development Demo OTP generated: $code for ${it.maskedPhone}"
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isRequestingDemoOtp = false,
+                            errorMessage = error.localizedMessage ?: "Failed to request development demo OTP."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun verifyDemoOtp(onAuthenticated: (AuthSession) -> Unit) {
+        val state = _uiState.value
+        if (state.verifiedE164.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Phone verification session missing. Please request a demo OTP first.") }
+            return
+        }
+        if (state.otpCode.length != 6) {
+            _uiState.update { it.copy(errorMessage = "Please enter the complete 6-digit demo OTP.") }
+            return
+        }
+        if (state.isRequestingDemoOtp || state.isVerifyingDemoOtp || state.isSigningInWithGoogle) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isVerifyingDemoOtp = true, errorMessage = null) }
+            val result = repository.verifyDemoOtp(
+                phoneE164 = state.verifiedE164,
+                otp = state.otpCode,
+                displayName = state.displayNameInput.trim().ifBlank { null },
+                preferredLanguage = preferences.value.language.code
+            )
+            result.fold(
+                onSuccess = { session ->
+                    _uiState.update { it.copy(isVerifyingDemoOtp = false, errorMessage = null) }
+                    onAuthenticated(session)
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isVerifyingDemoOtp = false,
+                            errorMessage = error.localizedMessage ?: "Invalid verification code."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun goBackToPhoneEntry() {
         _uiState.update {
             it.copy(
-                otpCode = digits,
-                errorMessage = null
+                step = PhoneAuthStep.PHONE_ENTRY,
+                otpCode = "",
+                isRequestingDemoOtp = false,
+                isVerifyingDemoOtp = false,
+                errorMessage = null,
+                infoMessage = null
             )
+        }
+    }
+
+    private fun maskPhone(phoneE164: String): String {
+        return if (phoneE164.length > 6) {
+            "${phoneE164.take(4)}••••${phoneE164.takeLast(4)}"
+        } else {
+            phoneE164
         }
     }
 
@@ -142,7 +226,7 @@ class AuthViewModel(
             return
         }
         val state = _uiState.value
-        if (state.isSendingOtp || state.isVerifyingOtp || state.isSigningInWithGoogle) return
+        if (state.isRequestingDemoOtp || state.isVerifyingDemoOtp || state.isSigningInWithGoogle) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSigningInWithGoogle = true, errorMessage = null, infoMessage = null) }
@@ -165,8 +249,6 @@ class AuthViewModel(
                 }
 
                 val credentialManager = CredentialManager.create(activity)
-
-                // Discover ALL Google accounts on device (do NOT restrict to previously authorized accounts)
                 val allAccountsOption = GetGoogleIdOption.Builder()
                     .setFilterByAuthorizedAccounts(false)
                     .setServerClientId(webClientId)
@@ -243,7 +325,6 @@ class AuthViewModel(
                     }
                 )
             } catch (e: GetCredentialCancellationException) {
-                // User dismissed account picker bottom sheet - reset loading state quietly
                 _uiState.update { it.copy(isSigningInWithGoogle = false) }
             } catch (e: GetCredentialInterruptedException) {
                 _uiState.update { it.copy(isSigningInWithGoogle = false) }
@@ -277,284 +358,5 @@ class AuthViewModel(
                 }
             }
         }
-    }
-
-    fun requestOtp(activity: Activity?, onAuthenticated: (AuthSession) -> Unit) {
-        if (activity == null) {
-            _uiState.update { it.copy(errorMessage = "Activity reference lost. Please try again.") }
-            return
-        }
-        val state = _uiState.value
-        if (!state.validation.isValid) {
-            _uiState.update { it.copy(errorMessage = state.validation.errorMessage ?: "Enter a valid phone number.") }
-            return
-        }
-
-        val e164 = state.validation.e164 ?: return
-
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isSendingOtp = true,
-                    errorMessage = null,
-                    infoMessage = null,
-                    verifiedE164 = e164,
-                    maskedPhone = maskPhone(e164)
-                )
-            }
-
-            val options = PhoneAuthOptions.newBuilder(FirebaseAuth.getInstance())
-                .setPhoneNumber(e164)
-                .setTimeout(60L, TimeUnit.SECONDS)
-                .setActivity(activity)
-                .setCallbacks(object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-                    override fun onVerificationCompleted(credential: PhoneAuthCredential) {
-                        viewModelScope.launch {
-                            signInWithCredentialAndExchange(credential, onAuthenticated)
-                        }
-                    }
-
-                    override fun onVerificationFailed(e: FirebaseException) {
-                        _uiState.update {
-                            it.copy(
-                                isSendingOtp = false,
-                                errorMessage = parseFirebasePhoneAuthError(e)
-                            )
-                        }
-                    }
-
-                    override fun onCodeSent(
-                        verificationId: String,
-                        token: PhoneAuthProvider.ForceResendingToken
-                    ) {
-                        _uiState.update {
-                            it.copy(
-                                isSendingOtp = false,
-                                verificationId = verificationId,
-                                resendToken = token,
-                                step = PhoneAuthStep.OTP_VERIFICATION,
-                                infoMessage = "SMS verification code sent to ${it.maskedPhone}"
-                            )
-                        }
-                        startCountdowns(60, 300)
-                    }
-                })
-                .build()
-
-            PhoneAuthProvider.verifyPhoneNumber(options)
-        }
-    }
-
-    fun resendOtp(activity: Activity?, onAuthenticated: (AuthSession) -> Unit) {
-        if (activity == null) {
-            _uiState.update { it.copy(errorMessage = "Activity reference lost. Please try again.") }
-            return
-        }
-        val state = _uiState.value
-        if (state.verifiedE164.isBlank() || state.resendToken == null) {
-            _uiState.update { it.copy(errorMessage = "Cannot resend OTP. Please go back and enter phone number again.") }
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSendingOtp = true, errorMessage = null) }
-
-            val options = PhoneAuthOptions.newBuilder(FirebaseAuth.getInstance())
-                .setPhoneNumber(state.verifiedE164)
-                .setTimeout(60L, TimeUnit.SECONDS)
-                .setActivity(activity)
-                .setForceResendingToken(state.resendToken)
-                .setCallbacks(object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-                    override fun onVerificationCompleted(credential: PhoneAuthCredential) {
-                        viewModelScope.launch {
-                            signInWithCredentialAndExchange(credential, onAuthenticated)
-                        }
-                    }
-
-                    override fun onVerificationFailed(e: FirebaseException) {
-                        _uiState.update {
-                            it.copy(
-                                isSendingOtp = false,
-                                errorMessage = parseFirebasePhoneAuthError(e)
-                            )
-                        }
-                    }
-
-                    override fun onCodeSent(
-                        verificationId: String,
-                        token: PhoneAuthProvider.ForceResendingToken
-                    ) {
-                        _uiState.update {
-                            it.copy(
-                                isSendingOtp = false,
-                                verificationId = verificationId,
-                                resendToken = token,
-                                infoMessage = "Resent SMS verification code."
-                            )
-                        }
-                        startCountdowns(60, 300)
-                    }
-                })
-                .build()
-
-            PhoneAuthProvider.verifyPhoneNumber(options)
-        }
-    }
-
-    fun verifyOtp(onAuthenticated: (AuthSession) -> Unit) {
-        val state = _uiState.value
-        if (state.verificationId.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Verification session expired. Request a new SMS code.") }
-            return
-        }
-        if (state.otpCode.length != 6) {
-            _uiState.update { it.copy(errorMessage = "Please enter the complete 6-digit SMS code.") }
-            return
-        }
-        if (state.expiresSecondsRemaining <= 0 && state.expiresTimerJobActive) {
-            _uiState.update { it.copy(errorMessage = "This OTP has expired. Tap Resend OTP for a new code.") }
-            return
-        }
-
-        val credential = PhoneAuthProvider.getCredential(state.verificationId, state.otpCode)
-        viewModelScope.launch {
-            _uiState.update { it.copy(isVerifyingOtp = true, errorMessage = null) }
-            signInWithCredentialAndExchange(credential, onAuthenticated)
-        }
-    }
-
-    private val PhoneAuthUiState.expiresTimerJobActive: Boolean
-        get() = expiresTimerJob?.isActive == true
-
-    fun goBackToPhoneEntry() {
-        resendTimerJob?.cancel()
-        expiresTimerJob?.cancel()
-        _uiState.update {
-            it.copy(
-                step = PhoneAuthStep.PHONE_ENTRY,
-                otpCode = "",
-                verificationId = "",
-                resendToken = null,
-                isSendingOtp = false,
-                isVerifyingOtp = false,
-                errorMessage = null,
-                infoMessage = null
-            )
-        }
-    }
-
-    private suspend fun signInWithCredentialAndExchange(
-        credential: PhoneAuthCredential,
-        onAuthenticated: (AuthSession) -> Unit
-    ) {
-        try {
-            val authResult = FirebaseAuth.getInstance().signInWithCredential(credential).await()
-            val firebaseUser = authResult.user
-
-            if (firebaseUser == null) {
-                _uiState.update {
-                    it.copy(
-                        isSendingOtp = false,
-                        isVerifyingOtp = false,
-                        errorMessage = "Phone authentication failed. Could not retrieve Firebase user."
-                    )
-                }
-                return
-            }
-
-            val tokenResult = firebaseUser.getIdToken(true).await()
-            val firebaseIdToken = tokenResult.token
-
-            if (firebaseIdToken.isNullOrBlank()) {
-                _uiState.update {
-                    it.copy(
-                        isSendingOtp = false,
-                        isVerifyingOtp = false,
-                        errorMessage = "Could not retrieve Firebase ID token after phone verification."
-                    )
-                }
-                return
-            }
-
-            val exchangeResult = repository.exchangeFirebaseToken(
-                idToken = firebaseIdToken,
-                displayName = _uiState.value.displayNameInput.trim().ifBlank { null },
-                preferredLanguage = preferences.value.language.code
-            )
-
-            exchangeResult.fold(
-                onSuccess = { session ->
-                    _uiState.update {
-                        it.copy(
-                            isSendingOtp = false,
-                            isVerifyingOtp = false,
-                            errorMessage = null
-                        )
-                    }
-                    onAuthenticated(session)
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isSendingOtp = false,
-                            isVerifyingOtp = false,
-                            errorMessage = error.localizedMessage ?: "Backend authentication exchange failed."
-                        )
-                    }
-                }
-            )
-        } catch (e: Exception) {
-            _uiState.update {
-                it.copy(
-                    isSendingOtp = false,
-                    isVerifyingOtp = false,
-                    errorMessage = e.localizedMessage ?: "Authentication failed. Please verify your SMS code and try again."
-                )
-            }
-        }
-    }
-
-    private fun parseFirebasePhoneAuthError(e: Throwable): String {
-        val msg = e.localizedMessage ?: ""
-        return when {
-            msg.contains("TOO_MANY_REQUESTS", ignoreCase = true) -> "Too many SMS requests. Please wait a few minutes and try again."
-            msg.contains("INVALID_PHONE_NUMBER", ignoreCase = true) -> "Invalid phone number format."
-            msg.contains("CAPTCHA_CHECK_FAILED", ignoreCase = true) -> "reCAPTCHA verification failed. Please try again."
-            else -> msg.ifBlank { "SMS verification failed. Please try again." }
-        }
-    }
-
-    private fun maskPhone(phoneE164: String): String =
-        if (phoneE164.length >= 8) {
-            phoneE164.take(3) + "•••••" + phoneE164.takeLast(3)
-        } else phoneE164
-
-    private fun startCountdowns(resendSeconds: Int, expireSeconds: Int) {
-        resendTimerJob?.cancel()
-        expiresTimerJob?.cancel()
-
-        resendTimerJob = viewModelScope.launch {
-            var remaining = resendSeconds
-            while (remaining >= 0) {
-                _uiState.update { it.copy(resendSecondsRemaining = remaining) }
-                delay(1000L)
-                remaining--
-            }
-        }
-
-        expiresTimerJob = viewModelScope.launch {
-            var remaining = expireSeconds
-            while (remaining >= 0) {
-                _uiState.update { it.copy(expiresSecondsRemaining = remaining) }
-                delay(1000L)
-                remaining--
-            }
-        }
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        resendTimerJob?.cancel()
-        expiresTimerJob?.cancel()
     }
 }

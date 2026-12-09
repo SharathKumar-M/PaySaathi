@@ -32,6 +32,7 @@ import com.example.domain.model.ScamReputationRecord
 import com.example.domain.model.ValidationFieldError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
@@ -71,6 +72,42 @@ class PaySaathiBackendRepository(
         val response = service().exchangeFirebaseToken(
             FirebaseExchangeBody(
                 idToken = idToken,
+                displayName = displayName?.trim()?.ifBlank { null },
+                preferredLanguage = preferredLanguage,
+                deviceLabel = deviceLabel()
+            )
+        )
+        val session = AuthSession(
+            userId = response.user.id,
+            phoneE164 = response.user.phoneE164 ?: "",
+            email = response.user.email,
+            countryIso = response.user.countryIso,
+            displayName = response.user.displayName,
+            preferredLanguage = response.user.preferredLanguage
+        )
+        sessionStore.saveAuthenticatedSession(
+            accessToken = response.accessToken,
+            refreshToken = response.refreshToken,
+            session = session
+        )
+        session
+    }
+
+    suspend fun requestDemoOtp(phoneE164: String): Result<String> = safeApiCall {
+        val res = service().requestDemoOtp(com.example.data.remote.DemoOtpRequestQuery(phoneE164 = phoneE164))
+        res.demoOtp ?: "123456"
+    }
+
+    suspend fun verifyDemoOtp(
+        phoneE164: String,
+        otp: String,
+        displayName: String?,
+        preferredLanguage: String
+    ): Result<AuthSession> = safeApiCall {
+        val response = service().verifyDemoOtp(
+            com.example.data.remote.DemoOtpVerifyBody(
+                phoneE164 = phoneE164,
+                otp = otp,
                 displayName = displayName?.trim()?.ifBlank { null },
                 preferredLanguage = preferredLanguage,
                 deviceLabel = deviceLabel()

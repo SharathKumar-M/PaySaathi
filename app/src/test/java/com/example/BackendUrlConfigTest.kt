@@ -25,12 +25,12 @@ class BackendUrlConfigTest {
     @Test
     fun `debug BuildConfig defines physical-device and emulator backend URLs`() {
         assertTrue(BuildConfig.DEBUG)
-        assertEquals("http://127.0.0.1:8000/", BuildConfig.DEBUG_PHYSICAL_BACKEND_URL)
+        assertEquals("http://172.30.211.20:8001/", BuildConfig.DEBUG_PHYSICAL_BACKEND_URL)
         assertEquals("http://10.0.2.2:8001/", BuildConfig.DEBUG_EMULATOR_BACKEND_URL)
     }
 
     @Test
-    fun `physical Motorola device resolves to loopback 127_0_0_1 port 8000 debug URL`() {
+    fun `physical Motorola device resolves to physical device 172_30_211_20 port 8001 debug URL`() {
         val motorolaDevice = DeviceBuildInfo(
             fingerprint = "motorola/cancunf_g_syspq/cancunf:15/V1TDS35H.83-20-5-17/4ce36e-ef49c7:user/release-keys",
             model = "moto g64 5G",
@@ -42,10 +42,10 @@ class BackendUrlConfigTest {
         )
 
         assertFalse(BackendUrlConfig.isAndroidEmulator(motorolaDevice))
-        assertEquals("http://127.0.0.1:8000/", BackendUrlConfig.resolveDefaultBackendUrl(motorolaDevice))
-        assertEquals("http://127.0.0.1:8000/", BackendUrlConfig.resolveEffectiveBaseUrl("", motorolaDevice))
+        assertEquals("http://172.30.211.20:8001/", BackendUrlConfig.resolveDefaultBackendUrl(motorolaDevice))
+        assertEquals("http://172.30.211.20:8001/", BackendUrlConfig.resolveEffectiveBaseUrl("", motorolaDevice))
         assertEquals(
-            "http://127.0.0.1:8000/",
+            "http://172.30.211.20:8001/",
             BackendUrlConfig.resolveEffectiveBaseUrl("http://10.0.2.2:8000/", motorolaDevice)
         )
         assertEquals(
@@ -77,13 +77,13 @@ class BackendUrlConfigTest {
         repo.setFastApiBaseUrl("")
 
         val prefs = repo.preferencesFlow.first()
-        assertEquals("http://127.0.0.1:8000/", UserAccessibilityPrefs.DEFAULT_BACKEND_URL)
-        assertEquals("http://127.0.0.1:8000/", prefs.fastApiBaseUrl)
+        assertEquals("http://172.30.211.20:8001/", UserAccessibilityPrefs.DEFAULT_BACKEND_URL)
+        assertEquals("http://172.30.211.20:8001/", prefs.fastApiBaseUrl)
 
         val apiClient = PaySaathiApiClient(
             sessionStore = com.example.core.security.SecureSessionStore(context)
         )
-        assertEquals("http://127.0.0.1:8000/", apiClient.normalizeBaseUrl(prefs.fastApiBaseUrl))
+        assertEquals("http://172.30.211.20:8001/", apiClient.normalizeBaseUrl(prefs.fastApiBaseUrl))
     }
 
     @Test

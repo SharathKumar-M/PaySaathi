@@ -77,7 +77,7 @@ android {
 
     debug {
       signingConfig = signingConfigs.getByName("debugConfig")
-      buildConfigField("String", "DEBUG_PHYSICAL_BACKEND_URL", "\"http://127.0.0.1:8000/\"")
+      buildConfigField("String", "DEBUG_PHYSICAL_BACKEND_URL", "\"http://172.30.211.20:8001/\"")
       buildConfigField("String", "DEBUG_EMULATOR_BACKEND_URL", "\"http://10.0.2.2:8001/\"")
     }
   }

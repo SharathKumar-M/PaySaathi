@@ -77,6 +77,27 @@ data class UserProfileUpdateBody(
     @Json(name = "preferred_language") val preferredLanguage: String? = null
 )
 
+@JsonClass(generateAdapter = true)
+data class DemoOtpRequestQuery(
+    @Json(name = "phone_e164") val phoneE164: String
+)
+
+@JsonClass(generateAdapter = true)
+data class DemoOtpRequestResponse(
+    @Json(name = "status") val status: String,
+    @Json(name = "demo_otp") val demoOtp: String? = null,
+    @Json(name = "phone_e164") val phoneE164: String
+)
+
+@JsonClass(generateAdapter = true)
+data class DemoOtpVerifyBody(
+    @Json(name = "phone_e164") val phoneE164: String,
+    @Json(name = "otp") val otp: String,
+    @Json(name = "display_name") val displayName: String? = null,
+    @Json(name = "preferred_language") val preferredLanguage: String = "en",
+    @Json(name = "device_label") val deviceLabel: String = "Android Device"
+)
+
 // --- Domain DTOs ---
 
 @JsonClass(generateAdapter = true)
@@ -246,6 +267,12 @@ interface PaySaathiAuthRefreshApi {
 interface PaySaathiApiService {
     @POST("api/v1/auth/firebase/exchange")
     suspend fun exchangeFirebaseToken(@Body body: FirebaseExchangeBody): AuthTokenResponse
+
+    @POST("api/v1/auth/demo-otp/request")
+    suspend fun requestDemoOtp(@Body body: DemoOtpRequestQuery): DemoOtpRequestResponse
+
+    @POST("api/v1/auth/demo-otp/verify")
+    suspend fun verifyDemoOtp(@Body body: DemoOtpVerifyBody): AuthTokenResponse
 
     @POST("api/v1/auth/logout")
     suspend fun logout(@Body body: LogoutBody): StatusResponse
@@ -472,6 +499,8 @@ class PaySaathiApiClient(
         internal fun isPublicOrRefreshAuthPath(path: String): Boolean {
             val normalized = path.trimEnd('/')
             return normalized.endsWith("/api/v1/auth/firebase/exchange") ||
+                normalized.endsWith("/api/v1/auth/demo-otp/request") ||
+                normalized.endsWith("/api/v1/auth/demo-otp/verify") ||
                 normalized.endsWith("/api/v1/auth/refresh") ||
                 normalized.endsWith("/api/v1/auth/logout")
         }
